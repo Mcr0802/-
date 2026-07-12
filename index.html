@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VR 360 | Chinese Learning (Jump & Unlock)</title>
+<script src="https://aframe.io/releases/1.4.0/aframe.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Sarabun', 'Segoe UI', Tahoma, sans-serif; background:#000; overflow:hidden;}
+
+/* ── ระบบซ่อน/โชว์ภาษา ── */
+body:not(.lang-en) .lang-en { display: none !important; }
+body.lang-en .lang-th { display: none !important; }
+
+/* ── Main panel ─────────────────────────────────────────── */
+#panel{
+  position:fixed;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:min(720px,92vw);max-height:76vh;overflow-y:auto;
+  background:linear-gradient(160deg,rgba(5,10,32,.96),rgba(8,18,48,.96));
+  border:1px solid rgba(80,140,255,.42);border-radius:18px;
+  padding:26px 28px;color:#dde8ff;z-index:900;
+  box-shadow:0 0 60px rgba(50,100,255,.22),inset 0 0 40px rgba(0,0,0,.4);
+  backdrop-filter:blur(14px);
+}
+#panel::-webkit-scrollbar{width:5px}
+#panel::-webkit-scrollbar-thumb{background:rgba(100,150,255,.35);border-radius:3px}
+
+/* Custom Alert Modal */
+#custom-alert {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  width:min(400px, 85vw); background:linear-gradient(160deg,rgba(15,20,50,.98),rgba(20,30,70,.98));
+  border:2px solid rgba(100,150,255,.6); border-radius:18px; padding:30px; text-align:center;
+  color:#fff; z-index:3000; box-shadow:0 0 50px rgba(0,0,0,0.8), 0 0 20px rgba(50,100,255,0.4);
+  backdrop-filter:blur(10px); display:none;
+}
+#ca-title { font-size:22px; color:#FFD700; margin-bottom:12px; }
+#ca-msg { font-size:16px; color:#dde8ff; margin-bottom:24px; line-height:1.6; }
+
+.ptitle{font-size:22px;font-weight:bold;color:#7EB8FF;text-align:center;letter-spacing:1px;margin-bottom:4px}
+.psub{font-size:13px;color:rgba(170,195,255,.6);text-align:center;margin-bottom:20px;}
+.sec{display:none}.sec.on{display:block}
+
+/* Buttons */
+.btn{display:inline-block;padding:7px 18px;border-radius:25px;border:1px solid rgba(100,150,255,.52);
+  background:rgba(28,55,150,.6);color:#ccdeff;cursor:pointer;font-size:14px;
+  transition:all .2s;margin:3px;font-family:inherit}
+.btn:hover{background:rgba(55,95,210,.8);transform:translateY(-1px)}
+.btn.prime{background:rgba(48,96,210,.82);border-color:rgba(140,190,255,.75);font-size:15px;padding:9px 26px}
+.btn.red{background:rgba(140,30,30,.75);border-color:rgba(200,80,80,.7)}
+.btn.green{background:rgba(30,130,70,.75);border-color:rgba(60,200,110,.7)}
+.btn:disabled{background:#444 !important;color:#888 !important;cursor:not-allowed;border-color:#555 !important;}
+
+/* Language Toggle Button */
+#lang-toggle-btn {
+  position:fixed; top:16px; right:20px; z-index:2000; padding:6px 16px;
+  border-radius:20px; background:rgba(8,16,55,.88); border:1px solid #7EB8FF;
+  color:#7EB8FF; cursor:pointer; backdrop-filter:blur(8px); font-weight:bold; font-size:14px;
+  transition: all 0.2s;
+}
+#lang-toggle-btn:hover { background:rgba(38,76,195,.88); color:#fff; }
+
+/* Story text */
+.story{font-size:15px;background:rgba(255,255,255,.04);border-left:3px solid rgba(100,150,255,.42);
+  padding:13px 16px;border-radius:0 8px 8px 0;margin:8px 0}
+.zh-para{line-height:1.9;color:#cfd8ff;margin-bottom:4px}
+.en-para{line-height:1.75;color:rgba(170,200,150,.9);font-size:14px;
+  border-top:1px solid rgba(255,255,255,.06);padding-top:8px;margin-top:4px;display:none}
+.hi{color:#FFD700;font-weight:bold}
+.slabel{color:#7EB8FF;font-size:15px;font-weight:bold;margin:12px 0 6px}
+.rlabel{color:#C4A4FF;font-size:15px;font-weight:bold;margin:14px 0 8px}
+
+/* Vocab grid */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px;margin:10px 0}
+.vcard{background:rgba(28,48,118,.5);border:1px solid rgba(100,150,255,.26);border-radius:9px;padding:10px;text-align:center}
+.vh{font-size:22px;color:#7EB8FF}.vp{font-size:12px;color:rgba(170,195,255,.62);margin:2px 0}.ve{font-size:13px;color:rgba(190,210,255,.8)}
+
+/* Grammar box */
+.gbox{background:rgba(46,28,96,.4);border:1px solid rgba(150,100,255,.35);border-radius:9px;padding:13px;margin:9px 0}
+.gt{color:#C4A4FF;font-size:15px;font-weight:bold;margin-bottom:8px}
+.eg{padding:5px 0;font-size:14px;color:#cad8ff;border-bottom:1px solid rgba(255,255,255,.05)}
+.eg:last-child{border-bottom:none}
+
+.divider{height:1px;background:linear-gradient(90deg,transparent,rgba(100,150,255,.36),transparent);margin:16px 0}
+
+/* TTS row */
+.tts-row{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:12px 0}
+.tts-st{font-size:13px;color:rgba(170,195,255,.62)}
+
+/* Quiz */
+.score-row{text-align:center;font-size:16px;color:#7EB8FF;margin:9px 0}
+.pbar{width:100%;height:5px;background:rgba(255,255,255,.08);border-radius:3px;margin:9px 0;overflow:hidden}
+.pfill{height:100%;background:linear-gradient(90deg,#3a70ff,#70b8ff);border-radius:3px;transition:width .36s}
+.opt-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:14px 0}
+.fb{text-align:center;font-size:15px;margin:9px 0;min-height:20px;line-height:1.5}
+.qopts{display:flex;flex-direction:column;gap:7px}
+.qopt{padding:10px 14px;border-radius:9px;border:1px solid rgba(100,150,255,.26);
+  background:rgba(18,38,98,.5);color:#ccdeff;cursor:pointer;font-size:15px;
+  font-family:inherit;text-align:left;transition:all .17s}
+.qopt:hover{background:rgba(48,78,178,.6);border-color:rgba(140,190,255,.52)}
+.qopt.ok{background:rgba(28,145,78,.72);border-color:#44ff84;color:#fff}
+.qopt.no{background:rgba(175,30,30,.72);border-color:#ff4444;color:#fff}
+.quiz-q{font-size:16px;color:#e0ebff;margin-bottom:13px;line-height:1.6}
+.q-en{font-size:13px;color:rgba(160,185,220,.7);margin-top:4px;line-height:1.5}
+
+/* Result */
+.res{text-align:center;padding:18px 8px}
+.big-score{font-size:56px;font-weight:bold;color:#FFD700;margin:10px 0}
+.grade-txt{font-size:20px;margin-bottom:12px}
+.rrow{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06);font-size:14px;color:#c8d8ff}
+.rrow:last-child{border-bottom:none}
+
+/* Nav */
+#nav{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:1000}
+.nbtn{padding:8px 18px;border-radius:28px;border:1px solid rgba(100,150,255,.4);
+  background:rgba(8,16,55,.88);color:#99bbff;cursor:pointer;font-size:14px;
+  font-family:inherit;transition:all .2s;backdrop-filter:blur(8px)}
+.nbtn:hover,.nbtn.on{background:rgba(38,76,195,.88);color:#fff;border-color:rgba(140,190,255,.72)}
+
+#top-tag{position:fixed;top:16px;left:50%;transform:translateX(-50%);
+  background:rgba(8,16,55,.88);border:1px solid rgba(100,150,255,.36);
+  border-radius:28px;padding:6px 20px;color:#7EB8FF;font-size:15px;
+  z-index:1000;backdrop-filter:blur(8px);letter-spacing:1px;white-space:nowrap;font-weight:bold;}
+
+/* ── Movement guide ─────────────────────────────────────── */
+#move-guide{position:fixed;right:18px;bottom:70px;
+  background:rgba(8,16,55,.88);border:1px solid rgba(100,150,255,.35);
+  border-radius:12px;padding:12px 16px;color:#aaccff;font-size:13px;
+  z-index:1000;backdrop-filter:blur(8px);line-height:1.8}
+#move-guide .key{display:inline-block;background:rgba(80,120,255,.35);
+  border:1px solid rgba(100,150,255,.5);border-radius:4px;
+  padding:1px 6px;font-family:monospace;font-size:12px;color:#d0e4ff}
+
+/* ── VR word tooltip ─────────────────────── */
+#word-tip{position:fixed;top:50%;left:50%;transform:translate(-50%,-140px);
+  background:rgba(5,12,40,.96);border:1px solid rgba(100,150,255,.6);
+  border-radius:14px;padding:16px 24px;min-width:300px;text-align:center;
+  z-index:1100;display:none;backdrop-filter:blur(12px);
+  box-shadow:0 0 30px rgba(50,100,255,.3)}
+#word-tip .wt-h{font-size:46px;color:#7EB8FF;font-weight:bold}
+#word-tip .wt-p{font-size:18px;color:rgba(170,200,255,.8);margin:4px 0}
+#word-tip .wt-e{font-size:20px;color:#FFD700;font-weight:bold;margin:6px 0}
+#word-tip .wt-ex{font-size:15px;color:rgba(190,215,255,.75);margin-top:6px}
+#word-tip .wt-exen{font-size:14px;color:rgba(160,185,220,.7);margin-top:2px}
+#word-tip-close{position:absolute;top:8px;right:12px;cursor:pointer;color:rgba(150,180,255,.6);font-size:20px}
+#wt-speak{display:inline-flex;align-items:center;gap:5px;margin-top:12px;padding:7px 18px;
+  border-radius:20px;border:1px solid rgba(100,150,255,.45);background:rgba(28,55,150,.6);
+  color:#aaccff;cursor:pointer;font-size:14px;font-family:inherit;transition:all .2s}
+#wt-speak:hover{background:rgba(55,95,210,.8);color:#fff}
+#wt-speak.speaking{background:rgba(30,130,70,.7);border-color:#44ff84;color:#aaffcc;animation:pulse .8s infinite}
+
+/* ── Chat section ───────────────────────────────────────── */
+.chat-wrap{display:flex;flex-direction:column;height:360px}
+#chat-log{flex:1;overflow-y:auto;padding:8px 4px;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+#chat-log::-webkit-scrollbar{width:4px}
+#chat-log::-webkit-scrollbar-thumb{background:rgba(100,150,255,.3);border-radius:2px}
+.bubble{max-width:82%;padding:9px 14px;border-radius:14px;font-size:14px;line-height:1.65;word-break:break-word}
+.bubble.user{align-self:flex-end;background:rgba(48,96,220,.65);border:1px solid rgba(100,150,255,.4);color:#ddeeff;border-bottom-right-radius:4px}
+.bubble.bot{align-self:flex-start;background:rgba(22,42,110,.7);border:1px solid rgba(80,120,220,.4);color:#ccd8ff;border-bottom-left-radius:4px}
+.bot-zh{font-size:15px;color:#e0eaff;margin-bottom:2px}
+.bot-en{font-size:13px;color:rgba(155,185,230,.7)}
+.chat-input-row{display:flex;gap:7px;align-items:center}
+#chat-input{flex:1;padding:10px 14px;border-radius:22px;border:1px solid rgba(100,150,255,.38);
+  background:rgba(8,16,55,.7);color:#ddeeff;font-size:14px;font-family:inherit;outline:none}
+#chat-input:focus{border-color:rgba(140,190,255,.7)}
+#chat-input::placeholder{color:rgba(140,165,220,.32)}
+#mic-btn{width:40px;height:40px;border-radius:50%;border:1px solid rgba(100,150,255,.42);
+  background:rgba(28,55,150,.6);color:#aaccff;cursor:pointer;font-size:16px;
+  display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+#mic-btn.mic-on{background:rgba(180,30,30,.82);border-color:#ff5555;animation:micpulse 1s infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,.5)}50%{box-shadow:0 0 0 8px rgba(255,60,60,0)}}
+#send-btn{padding:10px 20px;border-radius:22px;border:1px solid rgba(100,150,255,.45);
+  background:rgba(40,80,200,.7);color:#ccdeff;cursor:pointer;font-size:14px;
+  font-family:inherit;transition:all .2s;flex-shrink:0}
+#send-btn:hover{background:rgba(60,110,240,.85)}
+
+/* ── Score Summary ───────────────────────────────────────── */
+.score-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0}
+@media(max-width:540px){.score-cards{grid-template-columns:1fr}}
+.scard{background:rgba(14,28,80,.65);border:1px solid rgba(80,120,220,.38);border-radius:12px;padding:14px 10px;text-align:center}
+.scard-icon{font-size:26px;margin-bottom:4px}
+.scard-lbl{font-size:13px;color:rgba(155,185,255,.8);margin-bottom:8px;line-height:1.4}
+.scard-val{font-size:36px;font-weight:bold;color:#FFD700;line-height:1}
+.scard-sub{font-size:12px;color:rgba(155,185,255,.6);margin-top:4px}
+.scard-bar{width:100%;height:4px;background:rgba(255,255,255,.08);border-radius:2px;margin-top:8px;overflow:hidden}
+.scard-fill{height:100%;border-radius:2px;transition:width 1s .2s}
+
+/* ── Vocab counter ───────────────────────────────────────── */
+#vcounter{position:fixed;left:18px;bottom:70px;
+  background:rgba(8,16,55,.88);border:1px solid rgba(100,150,255,.4);
+  border-radius:12px;padding:12px 18px;color:#aaccff;font-size:14px;
+  z-index:1000;backdrop-filter:blur(8px);line-height:1.9;min-width:160px}
+#vcounter .vc-num{font-size:26px;font-weight:bold;color:#FFD700}
+#vcounter .vc-bar{width:100%;height:5px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:6px;overflow:hidden}
+#vcounter .vc-fill{height:100%;background:linear-gradient(90deg,#3a70ff,#70ffb0);border-radius:2px;transition:width .5s}
+
+/* ── Game HUD (Jump) ────────────────────────────────────── */
+#game-hud {
+  position:fixed; top:20px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,0.85); padding:12px 25px; border-radius:25px;
+  border:2px solid #7EFF9A; color:#fff; font-size:18px; font-weight:bold;
+  z-index:950; display:none; pointer-events:none; box-shadow: 0 0 15px rgba(126, 255, 154, 0.4);
+}
+#jump-hint {
+  position:fixed; bottom:40px; left:50%; transform:translateX(-50%); text-align:center;
+  color:#FFD700; font-size:18px; font-weight:bold; text-shadow:0 2px 4px #000;
+  z-index:950; display:none; pointer-events:none; animation:pulse 1s infinite;
+  background: rgba(0,0,0,0.6); padding: 10px 20px; border-radius: 12px; border: 1px solid rgba(255,215,0,0.5);
+}
+@keyframes pulse { 0%,100%{opacity:1; transform:translateX(-50%) scale(1);} 50%{opacity:0.8; transform:translateX(-50%) scale(1.05);} }
+</style>
+</head>
+<body>
+
+<button id="lang-toggle-btn" onclick="toggleLanguage()">🇹🇭 TH / 🇬🇧 EN</button>
+
+<a-scene embedded vr-mode-ui="enabled:true" style="width:100vw;height:100vh">
+  <a-sky id="vr-sky" color="#070b1a"></a-sky>
+  <a-light type="ambient" color="#8899cc" intensity="0.5"></a-light>
+  <a-light type="directional" color="#ffffff" intensity="0.3" position="1 2 1"></a-light>
+
+  <a-entity id="stars"></a-entity>
+
+  <a-entity id="vocab-planes"></a-entity>
+
+  <a-entity id="wp-story"  position="0 0 -7"  teleport-spot="label:Text;color:#4080ff;menu:narration"></a-entity>
+  <a-entity id="wp-vocab"  position="-8 0 -4" teleport-spot="label:Vocab;color:#FFE066;menu:narration"></a-entity>
+  <a-entity id="wp-gram"   position=" 8 0 -4" teleport-spot="label:Grammar;color:#C4A4FF;menu:narration"></a-entity>
+  <a-entity id="wp-game"   position="-8 0  6" teleport-spot="label:Game;color:#7EFF9A;menu:game"></a-entity>
+  <a-entity id="wp-quiz"   position=" 8 0  6" teleport-spot="label:Quiz;color:#FF9A7E;menu:quiz"></a-entity>
+  <a-entity id="wp-center" position=" 0 0  0" teleport-spot="label:Center;color:#7EB8FF;menu:welcome"></a-entity>
+
+  <a-sphere position="5 1 -8"   radius="0.2" color="#4080ff" opacity="0.4" animation="property:position;to:5 2.2 -8;loop:true;dur:4000;direction:alternate;easing:easeInOutSine"></a-sphere>
+  <a-sphere position="-6 2.5 -6" radius="0.17" color="#ff80c0" opacity="0.38" animation="property:position;to:-6 1.2 -6;loop:true;dur:5500;direction:alternate;easing:easeInOutSine"></a-sphere>
+
+  <a-plane position="0 -0.05 0" rotation="-90 0 0" width="40" height="40" material="color:#040e1f;opacity:0.75;wireframe:true"></a-plane>
+  <a-plane position="0 -0.06 0" rotation="-90 0 0" width="40" height="40" color="#030b18" opacity="0.9"></a-plane>
+
+  <a-entity id="game-zone" position="0 50 0" visible="false">
+    <a-plane position="0 0 -10" rotation="-90 0 0" width="4" height="60" color="#0a1530"></a-plane>
+    <a-box id="game-border-l" position="-2 0.05 -10" width="0.1" height="0.1" depth="60" color="#3a70ff" material="emissive:#3a70ff; emissiveIntensity:0.5"></a-box>
+    <a-box id="game-border-r" position="2 0.05 -10" width="0.1" height="0.1" depth="60" color="#3a70ff" material="emissive:#3a70ff; emissiveIntensity:0.5"></a-box>
+  </a-entity>
+
+  <a-entity id="rig" position="0 0 0">
+    <a-camera id="cam" position="0 1.6 0" look-controls="reverseMouseDrag:false" wasd-controls="acceleration:22">
+      <a-cursor id="cursor" color="#4FC3F7" opacity="0.8" fuse="true" fuseTimeout="1800"
+        geometry="primitive:ring;radiusInner:0.012;radiusOuter:0.02" raycaster="objects:.clickable"
+        animation__click="property:scale;startEvents:click;from:0.1 0.1 0.1;to:1 1 1;dur:150"
+        animation__fusing="property:scale;startEvents:fusing;from:1 1 1;to:0.1 0.1 0.1;dur:1800">
+      </a-cursor>
+    </a-camera>
+  </a-entity>
+</a-scene>
+
+<div id="custom-alert">
+  <h2 id="ca-title">แจ้งเตือน</h2>
+  <p id="ca-msg">ข้อความเตือน</p>
+  <button class="btn prime" id="ca-btn" onclick="closeAlert()">ตกลง</button>
+</div>
+
+<div id="top-tag">
+  <span class="lang-th">บทที่ 5 ｜ 我来了两个多月了 (ฉันมาอยู่ที่นี่ได้สองเดือนกว่าแล้ว)</span>
+  <span class="lang-en">Lesson 5 | 我来了两个多月了 (I've been here for more than two months)</span>
+</div>
+
+<div id="move-guide">
+  <div style="color:#7EB8FF;font-weight:bold;margin-bottom:6px">
+    <span class="lang-th">🕹 การควบคุม / Controls</span>
+    <span class="lang-en">🕹 Controls</span>
+  </div>
+  <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> <span class="lang-th">เดินหน้า-ถอยหลัง ซ้าย-ขวา</span><span class="lang-en">Move around</span><br>
+  <span class="key">Mouse</span> <span class="lang-th">หันมุมมอง 360°</span><span class="lang-en">Look around 360°</span><br>
+  <span class="key">Click Ring</span> <span class="lang-th">วาร์ปและเปิดเมนู</span><span class="lang-en">Teleport & Open Menu</span><br>
+  <span class="key">Click Card</span> <span class="lang-th">ดูความหมายคำศัพท์</span><span class="lang-en">View Vocabulary</span>
+</div>
+
+<div id="vcounter">
+  <div style="color:#7EB8FF;font-weight:bold;margin-bottom:2px">
+    📦 <span class="lang-th">คำศัพท์ที่ปลดล็อค</span><span class="lang-en">Unlocked Words</span>
+  </div>
+  <span class="vc-num" id="vc-found">0</span>
+  <span style="color:rgba(170,200,255,.6);font-size:13px"> / 40 <span class="lang-th">คำ</span><span class="lang-en">Words</span></span>
+  <div class="vc-bar"><div class="vc-fill" id="vc-fill" style="width:0%"></div></div>
+</div>
+
+<div id="word-tip">
+  <span id="word-tip-close" onclick="closeWordTip()">✕</span>
+  <div class="wt-h" id="wt-h"></div>
+  <div class="wt-p" id="wt-p"></div>
+  <div class="wt-e" id="wt-e"></div>
+  <div class="wt-ex" id="wt-ex"></div>
+  <div class="wt-exen" id="wt-exen"></div>
+  <div style="text-align:center">
+    <button id="wt-speak" onclick="replayWordAudio()">🔊 <span class="lang-th">ออกเสียง</span><span class="lang-en">Pronounce</span></button>
+  </div>
+</div>
+
+<div id="panel">
+
+  <div id="s-welcome" class="sec on">
+    <div class="ptitle">🎓 <span class="lang-th">ห้องเรียนภาษาจีน VR 360°</span><span class="lang-en">VR 360° Chinese Classroom</span></div>
+    <div class="psub"><span class="lang-th">แบบเรียนภาษาจีนเล่ม 2A · บทที่ 5</span><span class="lang-en">Chinese Course Book 2A · Lesson 5</span></div>
+    <div style="text-align:center;margin:16px 0">
+      <div style="font-size:32px;color:#FFD700;font-weight:bold;letter-spacing:2px">我来了两个多月了</div>
+      <div style="font-size:15px;color:rgba(190,215,255,.8);margin-top:6px;">
+        <span class="lang-th">ฉันมาอยู่ที่นี่ได้สองเดือนกว่าแล้ว</span><span class="lang-en">I've been here for more than two months</span>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <div style="color:rgba(175,200,255,.9);font-size:15px;line-height:2.2;margin:12px 0;text-align:center">
+      <span class="lang-th">
+        📢 <strong style="color:#7EB8FF">บทเรียนและการออกเสียง</strong> — ฟังเสียงอ่านบทความ และไวยากรณ์<br>
+        🎮 <strong style="color:#7EFF9A">เกมปลดล็อคคำศัพท์</strong> — กระโดดหลบสิ่งกีดขวาง (ยิ่งปลดล็อคเยอะ เกมยิ่งยาก!)<br>
+        📝 <strong style="color:#FFE066">แบบทดสอบท้ายบท</strong> — (ถูกล็อคจนกว่าจะเก็บคำศัพท์ครบ)<br>
+        🤖 <strong style="color:#FF9AFF">ผู้ช่วย AI</strong> — แชทบอทตอบคำถามภาษาจีนด้วยเสียง<br>
+        🌐 <strong style="color:#FF9A7E">สำรวจโลก VR</strong> — เดินหาการ์ดคำศัพท์ หรือคลิกวงแหวนเพื่อเปิดเมนู!
+      </span>
+      <span class="lang-en">
+        📢 <strong style="color:#7EB8FF">Narration & Grammar</strong> — Listen to texts and learn grammar<br>
+        🎮 <strong style="color:#7EFF9A">Unlock Game</strong> — Jump over obstacles to collect words!<br>
+        📝 <strong style="color:#FFE066">Lesson Quiz</strong> — (Locked until you collect 40 words)<br>
+        🤖 <strong style="color:#FF9AFF">AI Assistant</strong> — Ask questions in Chinese via voice<br>
+        🌐 <strong style="color:#FF9A7E">Explore VR Space</strong> — Click teleport rings to navigate!
+      </span>
+    </div>
+    <div class="divider"></div>
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn prime" onclick="show('game')">🎮 <span class="lang-th">ไปเล่นเกมปลดล็อคคำศัพท์</span><span class="lang-en">Go to Unlock Game</span> →</button>
+    </div>
+    <div style="text-align:center;margin-top:12px;font-size:13px;color:rgba(140,165,220,.6)">
+      💡 <span class="lang-th">ปิดหน้าต่างนี้เพื่อเดินสำรวจห้องเรียน 3D อย่างอิสระ</span><span class="lang-en">Close this panel to freely explore the 3D classroom.</span>
+    </div>
+  </div>
+
+  <div id="s-narration" class="sec">
+    <div class="ptitle">📢 <span class="lang-th">บทบรรยายและไวยากรณ์</span><span class="lang-en">Narration & Grammar</span></div>
+    <div class="psub"><span class="lang-th">ฟังการอ่านออกเสียง · คำศัพท์หลัก · จุดสำคัญของไวยากรณ์</span><span class="lang-en">Listen to texts · Core Vocabulary · Grammar Points</span></div>
+    <div class="tts-row">
+      <button class="btn" onclick="readTTS(1)">▶ <span class="lang-th">ฟังบทความที่ 1</span><span class="lang-en">Read Text 1</span></button>
+      <button class="btn" onclick="readTTS(2)">▶ <span class="lang-th">ฟังบทความที่ 2</span><span class="lang-en">Read Text 2</span></button>
+      <button class="btn" onclick="readTTS(3)">▶ <span class="lang-th">ฟังคำศัพท์</span><span class="lang-en">Read Vocab</span></button>
+      <button class="btn red" onclick="stopTTS()">⏹ <span class="lang-th">หยุด</span><span class="lang-en">Stop</span></button>
+      <button class="btn green" onclick="toggleEn()" id="en-toggle">🌐 <span class="lang-th">แสดงคำแปล</span><span class="lang-en">Show Translation</span></button>
+      <span class="tts-st" id="tts-st"><span class="lang-th">คลิกปุ่มเพื่อเริ่มฟังเสียง</span><span class="lang-en">Click to start reading</span></span>
+    </div>
+    <div class="divider"></div>
+    <div class="slabel">（一）我来了两个多月了 <span style="font-weight:normal;color:rgba(160,185,255,.6);font-size:13px" class="lang-th">/ ฉันมาอยู่ที่นี่ได้สองเดือนกว่าแล้ว</span><span style="font-weight:normal;color:rgba(160,185,255,.6);font-size:13px" class="lang-en">/ I've been here for more than 2 months</span></div>
+    <div class="story">
+      <div class="zh-para">我来了<span class="hi">两个多月</span>了，对这儿的生活<span class="hi">差不多</span>已经<span class="hi">习惯</span>了，不过有的地方还不太习惯。总觉得这儿的气候特别<span class="hi">干燥</span>。宿舍周围不太干净，也不太安静，食堂里的菜太<span class="hi">油腻</span>。</div>
+      <div class="en-para lang-th" style="display:none">ฉันมาอยู่ที่นี่ได้สองเดือนกว่าแล้ว เกือบจะคุ้นชินกับการใช้ชีวิตที่นี่แล้ว แต่ก็ยังมีบางเรื่องที่ยังไม่ค่อยชิน รู้สึกอยู่เสมอว่าสภาพอากาศที่นี่แห้งแล้งมาก รอบๆ หอพักก็ไม่ค่อยสะอาดและไม่ค่อยเงียบสงบ อาหารในโรงอาหารก็มันเกินไป</div>
+      <div class="en-para lang-en" style="display:none">I've been here for more than two months. I've almost gotten used to life here, though there are still some things I'm not quite used to. I always feel the climate here is particularly dry. The area around the dormitory isn't very clean or quiet, and the food in the canteen is too greasy.</div>
+    </div>
+    <div class="story">
+      <div class="zh-para">我每天早上七点多才起床，所以常常没时间吃早饭，喝杯牛奶就去上课了。不过，课间休息的时候，我可以去喝杯咖啡，吃一块点心。中午我去食堂吃午饭，因为吃饭的人很多，所以常常要等<span class="hi">四五分钟</span>才能买到饭。吃完饭，我回宿舍看书或者听<span class="hi">一会儿</span>音乐。中午我从来不睡午觉。</div>
+      <div class="en-para lang-th" style="display:none">ทุกเช้าฉันตื่นนอนตอนเจ็ดโมงกว่า ก็เลยมักจะไม่มีเวลากินข้าวเช้า ดื่มนมแก้วเดียวก็ไปเรียนเลย แต่ว่าช่วงเวลาพักเบรกระหว่างคาบ ฉันสามารถไปดื่มกาแฟและกินขนมสักชิ้นได้ ตอนเที่ยงฉันไปกินข้าวที่โรงอาหาร เพราะคนเยอะมาก มักจะต้องรอตั้งสี่ห้านาทีถึงจะซื้อข้าวได้ กินข้าวเสร็จฉันกลับหอไปอ่านหนังสือหรือฟังเพลงสักพัก ตอนเที่ยงฉันไม่เคยนอนกลางวันเลย</div>
+      <div class="en-para lang-en" style="display:none">Every morning I don't get up until after seven, so I often don't have time for breakfast and just grab a glass of milk before heading to class. During the break between classes, I can go get a cup of coffee and a pastry. At noon I go to the canteen for lunch. Because so many people are eating, I usually have to wait four or five minutes to get my food. After eating, I go back to the dorm to read or listen to music for a while. I never take an afternoon nap.</div>
+    </div>
+    <div class="divider"></div>
+    <div class="rlabel">📖 <span class="lang-th">จุดไวยากรณ์</span><span class="lang-en">Grammar Points</span></div>
+    <div class="gbox">
+      <div class="gt">① <span class="lang-th">บทเสริมบอกระยะเวลา (时量补语)</span><span class="lang-en">Complement of Duration (时量补语)</span></div>
+      <div style="font-size:13px;color:rgba(195,210,255,.8);margin-bottom:8px"><strong style="color:#FFE066"><span class="lang-th">ประธาน + คำกริยา（+了）+ ระยะเวลา</span><span class="lang-en">Subject + Verb（+了）+ Duration</span></strong></div>
+      <div class="eg">他在北京住了 <span class="hi">两年</span>。— <span class="lang-th">เขาอาศัยอยู่ที่ปักกิ่งมา <em>2 ปี</em> แล้ว</span><span class="lang-en">He has lived in Beijing for <em>2 years</em>.</span></div>
+      <div class="eg">我每天锻炼 <span class="hi">一个小时</span>。— <span class="lang-th">ฉันออกกำลังกายวันละ <em>1 ชั่วโมง</em></span><span class="lang-en">I exercise for <em>1 hour</em> every day.</span></div>
+    </div>
+    <div class="gbox">
+      <div class="gt">② <span class="lang-th">คำกริยาแยกได้ (离合动词) + ระยะเวลา</span><span class="lang-en">Separable Verbs (离合动词) + Duration</span></div>
+      <div style="font-size:13px;color:rgba(195,210,255,.8);margin-bottom:8px"><span class="lang-th">เช่น 游泳, 睡觉, 跳舞 — ต้องแทรกเวลาไว้ <em>ตรงกลาง</em>:</span><span class="lang-en">e.g., 游泳, 睡觉, 跳舞 — Duration goes in the <em>middle</em>:</span></div>
+      <div class="eg">睡了 <span class="hi">八小时</span> 觉 ✓ &nbsp;（<span class="lang-th">ห้ามใช้</span><span class="lang-en">NOT</span>: 睡觉了八小时 ✗）</div>
+    </div>
+  </div>
+
+  <div id="s-game" class="sec">
+    <div class="ptitle">🏃‍♂️ <span class="lang-th">มินิเกมกระโดดปลดล็อคคำศัพท์</span><span class="lang-en">Unlock Vocabulary Mini-Game</span></div>
+    <div class="psub"><span class="lang-th">ระวัง! ด่านยิ่งสูง กล่องสิ่งกีดขวางจะยิ่งเร็ว และมีลูกเล่นหลอกตา!</span><span class="lang-en">Beware! Higher levels have faster and trickier obstacles!</span></div>
+    <div style="background:rgba(0,0,0,0.3); border-radius:12px; padding:20px; margin:20px 0; border:1px solid rgba(100,150,255,0.2);">
+      <div style="font-size:18px; font-weight:bold; color:#FFD700; margin-bottom:8px;"><span class="lang-th">คำศัพท์ที่ปลดล็อคแล้ว</span><span class="lang-en">Unlocked Words</span>: <span id="m-count">0</span> / 40</div>
+      <div class="pbar"><div class="pfill" id="m-fill" style="width:0%"></div></div>
+    </div>
+    <div style="text-align:center;">
+      <button class="btn prime" onclick="startJumpGame(this)" id="btn-start-game" style="font-size:18px; padding:12px 30px;">▶ <span class="lang-th">เริ่มเล่น ด่านที่</span><span class="lang-en">Start Level</span> <span id="btn-level-num">1</span></button>
+    </div>
+    <div style="text-align:center;margin-top:15px;font-size:14px;color:#aaa;line-height:1.6">
+      <strong style="color:#FF9A7E"><span class="lang-th">วิธีเล่น</span><span class="lang-en">How to play</span>:</strong> <span class="lang-th"><strong style="color:#fff">คลิกเมาส์</strong> หรือ <strong style="color:#fff">Spacebar</strong> เพื่อกระโดด!</span><span class="lang-en">Click mouse or press Spacebar to jump!</span><br>
+      🔴 <span class="lang-th">กล่องแดง</span><span class="lang-en">Red</span> / 🟡 <span class="lang-th">เหลือง (เร็ว)</span><span class="lang-en">Yellow (Fast)</span> = <strong style="color:#44ff84"><span class="lang-th">ต้องกระโดดหลบ</span><span class="lang-en">Jump to dodge</span></strong><br>
+      🔵 <span class="lang-th">เลเซอร์สีฟ้า (ลอยสูง)</span><span class="lang-en">Blue Laser (High)</span> = <strong style="color:#ff4444"><span class="lang-th">ห้ามกระโดดเด็ดขาด! ปล่อยให้ลอยข้ามหัวไป</span><span class="lang-en">DO NOT JUMP! Duck under it.</span></strong>
+    </div>
+  </div>
+
+  <div id="s-quiz" class="sec">
+    <div class="ptitle">📝 <span class="lang-th">แบบทดสอบท้ายบท</span><span class="lang-en">Lesson Quiz</span></div>
+    <div class="psub"><span class="lang-th">รวมคำศัพท์ · ไวยากรณ์ · ความเข้าใจในการอ่าน (10 ข้อ)</span><span class="lang-en">Vocabulary · Grammar · Reading (10 Questions)</span></div>
+    <div id="quiz-main">
+      <div class="score-row"><span class="lang-th">ข้อที่</span><span class="lang-en">Q</span> <span id="q-num">1</span>/10 &nbsp;·&nbsp; <span class="lang-th">คะแนน</span><span class="lang-en">Score</span>：<span id="q-score">0</span></div>
+      <div class="pbar"><div class="pfill" id="q-bar" style="width:0%"></div></div>
+      <div class="quiz-q" id="q-q"></div>
+      <div class="qopts" id="q-opts"></div>
+      <div class="fb" id="q-fb"></div>
+      <div id="q-next" style="text-align:center;margin-top:13px;display:none">
+        <button class="btn prime" onclick="nextQ()"><span class="lang-th">ข้อต่อไป</span><span class="lang-en">Next Question</span> →</button>
+      </div>
+    </div>
+    <div id="quiz-end" style="display:none">
+      <div class="res">
+        <div style="font-size:18px;color:#7EB8FF"><span class="lang-th">ทำแบบทดสอบเสร็จแล้ว! &nbsp; คะแนนของคุณคือ:</span><span class="lang-en">Quiz Complete! Your score:</span></div>
+        <div class="big-score" id="q-final"></div>
+        <div class="grade-txt" id="q-grade"></div>
+        <div id="q-review" style="text-align:left;margin-top:12px"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+          <button class="btn prime" onclick="resetQuiz()"><span class="lang-th">ทำใหม่อีกครั้ง</span><span class="lang-en">Try Again</span></button>
+          <button class="btn" onclick="show('welcome')"><span class="lang-th">กลับหน้าแรก</span><span class="lang-en">Home</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="s-chat" class="sec">
+    <div class="ptitle">🤖 <span class="lang-th">AI ผู้ช่วยภาษาจีน</span><span class="lang-en">AI Chinese Assistant</span></div>
+    <div class="psub"><span class="lang-th">ถามคำถามเกี่ยวกับบทเรียนที่ 5 เป็นภาษาจีนกับบอทของเราได้เลย!</span><span class="lang-en">Ask any questions about Lesson 5 in Chinese!</span></div>
+    <div class="chat-wrap">
+      <div id="chat-log"></div>
+      <div class="chat-input-row">
+        <input id="chat-input" type="text" placeholder="..." onkeydown="if(event.key==='Enter')sendChat()">
+        <button id="mic-btn" onclick="toggleMic()">🎤</button>
+        <button id="send-btn" onclick="sendChat()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="s-summary" class="sec">
+    <div class="ptitle">📊 <span class="lang-th">สรุปผลคะแนน</span><span class="lang-en">Score Summary</span></div>
+    <div class="psub"><span class="lang-th">คะแนนแบบทดสอบ · เกรดรวม</span><span class="lang-en">Quiz Scores · Overall Grade</span></div>
+    <div id="summary-body"></div>
+  </div>
+
+</div><div id="game-hud">
+  <span class="lang-th">ด่าน</span><span class="lang-en">Level</span>: <span id="hud-level">1</span> | 
+  <span class="lang-th">ผ่านอุปสรรค</span><span class="lang-en">Dodged</span>: <span id="hud-score">0</span> / <span id="hud-target">3</span>
+</div>
+<div id="jump-hint">
+  <span style="color:#fff">🔴/🟡 <span class="lang-th">กดกระโดด!</span><span class="lang-en">JUMP!</span></span> &nbsp;|&nbsp; 
+  <span style="color:#00ffff">🔵 <span class="lang-th">ลอยสูง ห้ามกระโดด!</span><span class="lang-en">DUCK! (Don't Jump)</span></span>
+</div>
+
+<div id="nav">
+  <button class="nbtn on"  id="n-welcome"   onclick="show('welcome')">🏠 <span class="lang-th">หน้าแรก</span><span class="lang-en">Home</span></button>
+  <button class="nbtn"     id="n-narration" onclick="show('narration')">📢 <span class="lang-th">บทเรียน</span><span class="lang-en">Learn</span></button>
+  <button class="nbtn"     id="n-game"      onclick="show('game')">🎮 <span class="lang-th">เล่นเกม</span><span class="lang-en">Game</span></button>
+  <button class="nbtn"     id="n-quiz"      onclick="handleQuizClick()">📝 <span class="lang-th">ทดสอบ</span><span class="lang-en">Quiz</span></button>
+  <button class="nbtn"     id="n-chat"      onclick="show('chat')">🤖 <span class="lang-th">แชทบอท</span><span class="lang-en">AI Chat</span></button>
+  <button class="nbtn"     id="n-summary"   onclick="show('summary')">📊 <span class="lang-th">คะแนน</span><span class="lang-en">Score</span></button>
+  <button class="nbtn"     onclick="togglePanel()">👁 <span class="lang-th">ซ่อน/โชว์</span><span class="lang-en">Toggle UI</span></button>
+</div>
+
+<script>
+// ── Language System ───────────────────────────────────────────────
+let currentLang = 'th';
+let showTranslation = false;
+
+function toggleLanguage() {
+  currentLang = currentLang === 'th' ? 'en' : 'th';
+  if(currentLang === 'en') {
+    document.body.classList.add('lang-en');
+    document.getElementById('lang-toggle-btn').textContent = "🇬🇧 EN / 🇹🇭 TH";
+  } else {
+    document.body.classList.remove('lang-en');
+    document.getElementById('lang-toggle-btn').textContent = "🇹🇭 TH / 🇬🇧 EN";
+  }
+  
+  if(unlockedCount === 40) {
+    const b = document.getElementById('btn-start-game');
+    b.textContent = currentLang === 'en' ? "🎉 All words unlocked! Go to Quiz" : "🎉 เก็บคำศัพท์ครบแล้ว! ไปทำแบบทดสอบกันเถอะ";
+  }
+  
+  document.querySelectorAll('[ar-vocab-card]').forEach(el => {
+    if(el.components['ar-vocab-card']) {
+      el.components['ar-vocab-card'].updateTranslation();
+    }
+  });
+
+  updateTranslationBtnText();
+}
+
+function t(th, en) { return currentLang === 'en' ? en : th; }
+
+function toggleEn() {
+  showTranslation = !showTranslation;
+  document.querySelectorAll('.en-para').forEach(el => {
+    el.style.display = showTranslation ? 'block' : 'none';
+  });
+  updateTranslationBtnText();
+}
+
+function updateTranslationBtnText() {
+  const btn = document.getElementById('en-toggle');
+  if (!btn) return;
+  if (currentLang === 'en') {
+    btn.innerHTML = showTranslation ? '🌐 Hide Translation' : '🌐 Show Translation';
+  } else {
+    btn.innerHTML = showTranslation ? '🌐 ซ่อนคำแปล' : '🌐 แสดงคำแปล';
+  }
+}
+
+// ── Custom Alert System ───────────────────────────────────────────
+let alertCallback = null;
+function showAlert(title, msg, btnText, callback) {
+  document.getElementById('ca-title').innerHTML = title;
+  document.getElementById('ca-msg').innerHTML = msg;
+  document.getElementById('ca-btn').innerText = btnText || "OK";
+  document.getElementById('custom-alert').style.display = 'block';
+  alertCallback = callback;
+}
+function closeAlert() {
+  document.getElementById('custom-alert').style.display = 'none';
+  if(alertCallback) alertCallback();
+  alertCallback = null;
+}
+
+// ── ตัวแปรของระบบคำศัพท์ ──────────────────────────────────────────
+let unlockedCount = 0;
+const totalWords = 40;
+
+const VOCAB_DATA=[
+  {num:1, hanzi:'习惯', pinyin:'xíguàn', translation:'คุ้นเคย / ชิน', english:'be accustomed to', category:'กริยา/นาม', color:'#7EB8FF', pos:'0 2.2 -9', rot:'0 0 0', example:'我差不多已经习惯了。', exampleTh:"ฉันเกือบจะชินแล้ว", exampleEn:"I'm almost used to it."},
+  {num:2, hanzi:'生活', pinyin:'shēnghuó', translation:'การใช้ชีวิต', english:'to live; life', category:'กริยา/นาม', color:'#C4A4FF', pos:'-2 1.8 -8', rot:'0 12 0', example:'对这儿的生活差不多习惯了。', exampleTh:"ค่อนข้างชินกับชีวิตที่นี่แล้ว", exampleEn:"Almost used to life here."},
+  {num:3, hanzi:'气候', pinyin:'qìhòu', translation:'สภาพอากาศ', english:'climate', category:'นาม', color:'#80d4ff', pos:'2 2.5 -8', rot:'0 -12 0', example:'这儿的气候特别干燥。', exampleTh:'สภาพอากาศที่นี่แห้งแล้งมาก', exampleEn:'The climate here is very dry.'},
+  {num:4, hanzi:'干燥', pinyin:'gānzào', translation:'แห้งแล้ง', english:'dry; arid', category:'คุณศัพท์',color:'#FFE066', pos:'-1 3.2 -9', rot:'0 6 0', example:'北方的气候很干燥。', exampleTh:'อากาศทางตอนเหนือแห้งแล้งมาก', exampleEn:'The northern climate is very dry.'},
+  {num:5, hanzi:'干净', pinyin:'gānjìng', translation:'สะอาด', english:'clean; neat and tidy', category:'คุณศัพท์',color:'#7EFF9A', pos:'1 1.5 -9', rot:'0 -6 0', example:'宿舍周围不太干净。', exampleTh:'รอบๆ หอพักไม่ค่อยสะอาด', exampleEn:'The area around the dorm is not very clean.'},
+  {num:6, hanzi:'油腻', pinyin:'yóunì', translation:'มัน / เลี่ยน (อาหาร)', english:'oily; greasy', category:'คุณศัพท์',color:'#FF9A9A', pos:'-5 2.2 -8', rot:'0 32 0', example:'食堂里的菜太油腻。', exampleTh:'อาหารในโรงอาหารมันเกินไป', exampleEn:'The canteen food is too greasy.'},
+  {num:7, hanzi:'差不多',pinyin:'chàbuduō', translation:'เกือบจะ', english:'nearly; almost', category:'วิเศษณ์', color:'#7EB8FF', pos:'-6.5 2 -7', rot:'0 38 0', example:'差不多已经好了。', exampleTh:'เกือบจะหายดีแล้ว', exampleEn:'Almost fully recovered.'},
+  {num:8, hanzi:'不过', pinyin:'búguò', translation:'แต่ว่า', english:'but; however', category:'สันธาน', color:'#FFE066', pos:'-7.5 3 -5.5',rot:'0 45 0', example:'不过有的地方还不太习惯。', exampleTh:'แต่ก็มีบางที่ยังไม่ชิน', exampleEn:'However, some things are still unfamiliar.'},
+  {num:9, hanzi:'牛奶', pinyin:'niúnǎi', translation:'นมวัว', english:'milk', category:'นาม', color:'#ffffff', pos:'-5.5 1.5 -6',rot:'0 32 0', example:'喝杯牛奶就去上课了。', exampleTh:'ดื่มนมแก้วเดียวแล้วก็ไปเรียน', exampleEn:'Grab a glass of milk and head to class.'},
+  {num:10,hanzi:'点心', pinyin:'diǎnxin', translation:'ขนม / ของว่าง', english:'pastry; snack', category:'นาม', color:'#FF9A7E', pos:'-8.5 2 -4.5',rot:'0 58 0', example:'吃一块点心。', exampleTh:'กินขนมสักชิ้น', exampleEn:'Eat a piece of pastry.'},
+  {num:11,hanzi:'课间', pinyin:'kèjiān', translation:'เวลาพักเบรก', english:'break between classes', category:'นาม', color:'#7EFF9A', pos:'5 2.2 -8', rot:'0 -32 0', example:'课间休息的时候喝咖啡。', exampleTh:'ดื่มกาแฟตอนช่วงพักเบรก', exampleEn:'Drink coffee during the class break.'},
+  {num:12,hanzi:'块', pinyin:'kuài', translation:'ชิ้น (ลักษณนาม)', english:'piece (m.w.)', category:'ลักษณนาม', color:'#C4A4FF', pos:'6.5 2 -7', rot:'0 -38 0', example:'吃一块点心。', exampleTh:'กินขนมหนึ่งชิ้น', exampleEn:'Eat a piece of pastry.'},
+  {num:13,hanzi:'功课', pinyin:'gōngkè', translation:'การบ้าน / บทเรียน', english:'schoolwork; homework', category:'นาม', color:'#80d4ff', pos:'7.5 3 -5.5', rot:'0 -45 0', example:'每天晚上复习功课。', exampleTh:'ทบทวนบทเรียนทุกคืน', exampleEn:'Review schoolwork every evening.'},
+  {num:14,hanzi:'午觉', pinyin:'wǔjiào', translation:'นอนกลางวัน', english:'afternoon nap', category:'นาม', color:'#FFE066', pos:'5.5 1.5 -6', rot:'0 -32 0', example:'我从来不睡午觉。', exampleTh:'ฉันไม่เคยนอนกลางวันเลย', exampleEn:'I never take an afternoon nap.'},
+  {num:15,hanzi:'从来', pinyin:'cónglái', translation:'แต่ไหนแต่ไรมา', english:'always; never (neg)', category:'วิเศษณ์', color:'#FF9A9A', pos:'8.5 2 -4.5', rot:'0 -58 0', example:'我从来不睡午觉。', exampleTh:'ฉันไม่เคยนอนกลางวันมาแต่ไหนแต่ไรแล้ว', exampleEn:'I never take a nap.'},
+  {num:16,hanzi:'游泳', pinyin:'yóuyǒng', translation:'ว่ายน้ำ', english:'to swim', category:'กริยา', color:'#60d8ff', pos:'-10 2 -2', rot:'0 72 0', example:'我去体育馆游泳。', exampleTh:'ฉันไปว่ายน้ำที่โรงยิม', exampleEn:'I go to the gym to swim.'},
+  {num:17,hanzi:'散步', pinyin:'sànbù', translation:'เดินเล่น', english:'to go for a walk', category:'กริยา', color:'#7EFF9A', pos:'-10 2.5 0', rot:'0 75 0', example:'晚饭后我常常散步。', exampleTh:'กินข้าวเย็นเสร็จฉันมักจะเดินเล่น', exampleEn:'I often take a walk after dinner.'},
+  {num:18,hanzi:'锻炼', pinyin:'duànliàn', translation:'ออกกำลังกาย', english:'to exercise; work out', category:'กริยา',color:'#7EFF9A', pos:'-10 2 2', rot:'0 78 0', example:'我每天锻炼一个小时。', exampleTh:'ฉันออกกำลังกายวันละชั่วโมง', exampleEn:'I exercise for one hour every day.'},
+  {num:19,hanzi:'感谢', pinyin:'gǎnxiè', translation:'ขอบคุณอย่างยิ่ง', english:'to thank; be grateful', category:'กริยา',color:'#ffb0c8', pos:'-9 3 -1', rot:'0 65 0', example:'我很感谢父母给我这个机会。', exampleTh:"ซาบซึ้งใจพ่อแม่มากที่ให้โอกาสนี้", exampleEn:"Very grateful to my parents for this opportunity."},
+  {num:20,hanzi:'延长', pinyin:'yáncháng', translation:'ยืดเวลาออกไป', english:'to lengthen; extend', category:'กริยา', color:'#C4A4FF', pos:'-9 1.5 1', rot:'0 70 0', example:'准备再延长一年。', exampleTh:"เตรียมตัวยืดเวลาไปอีกหนึ่งปี", exampleEn:"Planning to extend by one more year."},
+  {num:21,hanzi:'气功', pinyin:'qìgōng', translation:'ชี่กง', english:'qigong (exercise)', category:'นาม', color:'#FF9A7E', pos:'10 2 -2', rot:'0 -72 0', example:'王老师练了好几年气功了。', exampleTh:'อาจารย์หวังฝึกชี่กงมาหลายปีแล้ว', exampleEn:'Teacher Wang has practiced qigong for years.'},
+  {num:22,hanzi:'效果', pinyin:'xiàoguǒ', translation:'ผลลัพธ์', english:'effect; result', category:'นาม', color:'#7EB8FF', pos:'10 2.5 0', rot:'0 -75 0', example:'效果挺好的。', exampleTh:'ผลลัพธ์ออกมาค่อนข้างดี', exampleEn:'The results are quite good.'},
+  {num:23,hanzi:'机会', pinyin:'jīhuì', translation:'โอกาส', english:'chance; opportunity', category:'นาม', color:'#FFE066', pos:'10 2 2', rot:'0 -78 0', example:'感谢父母给我这个机会。', exampleTh:'ขอบคุณพ่อแม่ที่มอบโอกาสนี้ให้ฉัน', exampleEn:'Thank my parents for this opportunity.'},
+  {num:24,hanzi:'原来', pinyin:'yuánlái', translation:'แต่เดิมที', english:'originally; at first', category:'วิเศษณ์', color:'#FF9A9A', pos:'9 3 -1', rot:'0 -65 0', example:'原来打算学一年。', exampleTh:'เดิมทีวางแผนไว้ว่าจะเรียน 1 ปี', exampleEn:'Originally planned to study for one year.'},
+  {num:25,hanzi:'坚持', pinyin:'jiānchí', translation:'ยืนหยัด / ทำอย่างต่อเนื่อง', english:'to persist; keep on', category:'กริยา', color:'#ffd080', pos:'9 1.5 1', rot:'0 -70 0', example:'必须坚持天天练。', exampleTh:'ต้องยืนหยัดฝึกฝนทุกวัน', exampleEn:'Must persist in practicing every day.'},
+  {num:26,hanzi:'父母', pinyin:'fùmǔ', translation:'พ่อแม่', english:'parents', category:'นาม', color:'#ffb0c8', pos:'-7.5 2.5 6.5',rot:'0 -148 0',example:'感谢父母给我这个机会。', exampleTh:'ขอบคุณพ่อแม่ที่ให้โอกาสฉัน', exampleEn:'Grateful to parents for this opportunity.'},
+  {num:27,hanzi:'不一定',pinyin:'bù yīdìng', translation:'ไม่แน่ / ไม่เสมอไป', english:'not sure; irregular', category:'วิเศษณ์', color:'#7EB8FF', pos:'-6 2 7.5', rot:'0 -143 0',example:'不一定，有时候一小时。', exampleTh:"ไม่แน่ บางทีก็หนึ่งชั่วโมง", exampleEn:"It varies, sometimes an hour."},
+  {num:28,hanzi:'挺', pinyin:'tǐng', translation:'มาก / ค่อนข้าง', english:'quite; rather', category:'วิเศษณ์', color:'#FFE066', pos:'-8.5 3 5', rot:'0 -158 0',example:'效果挺好的。', exampleTh:'ผลลัพธ์มันค่อนข้างดีเลยล่ะ', exampleEn:'The results are quite good.'},
+  {num:29,hanzi:'慢性病',pinyin:'mànxìngbìng',translation:'โรคเรื้อรัง', english:'chronic disease', category:'นาม', color:'#ff8080', pos:'-5 2 8.5', rot:'0 -133 0',example:'他有好几种慢性病。', exampleTh:'เขามีโรคเรื้อรังอยู่หลายโรค', exampleEn:'He has several chronic diseases.'},
+  {num:30,hanzi:'好处', pinyin:'hǎochu', translation:'ข้อดี / ประโยชน์', english:'benefit; advantage', category:'นาม', color:'#7EFF9A', pos:'-9 1.5 4', rot:'0 -163 0',example:'锻炼对身体有好处。', exampleTh:'การออกกำลังกายมีผลดีต่อร่างกาย', exampleEn:'Exercise is beneficial to health.'},
+  {num:31,hanzi:'高血压',pinyin:'gāoxuèyā', translation:'โรคความดันโลหิตสูง', english:'hypertension', category:'นาม', color:'#ff6060', pos:'7.5 2.5 6.5',rot:'0 148 0', example:'以前我有高血压。', exampleTh:'เมื่อก่อนฉันเป็นโรคความดัน', exampleEn:'I used to have high blood pressure.'},
+  {num:32,hanzi:'失眠', pinyin:'shīmián', translation:'นอนไม่หลับ', english:'insomnia', category:'กริยา', color:'#80a0ff', pos:'6 2 7.5', rot:'0 143 0', example:'他有失眠的问题。', exampleTh:'เขามีปัญนอนไม่หลับ', exampleEn:'He has an insomnia problem.'},
+  {num:33,hanzi:'必须', pinyin:'bìxū', translation:'ต้อง / จำเป็นต้อง', english:'must; have to', category:'ช่วยกริยา', color:'#FFE066', pos:'8.5 3 5', rot:'0 158 0', example:'练气功必须坚持天天练。', exampleTh:'ฝึกชี่กงจำเป็นต้องยืนหยัดทำทุกวัน', exampleEn:'Must persist in practicing every day.'},
+  {num:34,hanzi:'钟头', pinyin:'zhōngtóu', translation:'ชั่วโมง', english:'hour (spoken form)', category:'ลักษณนาม', color:'#C4A4FF', pos:'5 2 8.5', rot:'0 133 0', example:'有时候练一个钟头。', exampleTh:'บางทีก็ฝึกหนึ่งชั่วโมง', exampleEn:'Sometimes practice for one hour.'},
+  {num:35,hanzi:'坏处', pinyin:'huàichu', translation:'ข้อเสีย', english:'harm; disadvantage', category:'นาม', color:'#ff9060', pos:'9 1.5 4', rot:'0 163 0', example:'这种方法也有坏处。', exampleTh:'วิธีนี้ก็มีข้อเสียเหมือนกัน', exampleEn:'This method also has drawbacks.'},
+  {num:36,hanzi:'一般', pinyin:'yìbān', translation:'ปกติ / ทั่วไป', english:'usual; generally', category:'วิเศษณ์',color:'#7EB8FF', pos:'-3.5 5.5 -6',rot:'0 18 0', example:'每天晚上一般复习三个小时。',exampleTh:'ปกติทุกคืนจะทบทวนสามชั่วโมง', exampleEn:'Generally review for 3 hours.'},
+  {num:37,hanzi:'练', pinyin:'liàn', translation:'ฝึกฝน', english:'to practice', category:'กริยา', color:'#7EFF9A', pos:'3.5 5.5 -6', rot:'0 -18 0', example:'每天都坚持练一个小时。', exampleTh:'ยืนหยัดฝึกฝนวันละ 1 ชม.', exampleEn:'Keep practicing for one hour daily.'},
+  {num:38,hanzi:'菜', pinyin:'cài', translation:'อาหาร / กับข้าว', english:'food; dish', category:'นาม', color:'#a0ffd0', pos:'0 6 -5', rot:'0 0 0', example:'食堂里的菜太油腻。', exampleTh:'อาหารที่โรงอาหารมันเกินไป', exampleEn:'Canteen food is too greasy.'},
+  {num:39,hanzi:'记住', pinyin:'jìzhù', translation:'จดจำ / จำไว้', english:'to memorize', category:'กริยา', color:'#ffd080', pos:'-4 5 0', rot:'0 45 0', example:'生词要记住。', exampleTh:'คำศัพท์ใหม่ต้องจำไว้ให้ดี', exampleEn:'Memorize the new words.'},
+  {num:40,hanzi:'晒', pinyin:'shài', translation:'ตากแดด', english:'to dry in the sun', category:'กริยา', color:'#FFE066', pos:'4 5 0', rot:'0 -45 0', example:'三天打鱼，两天晒网。', exampleTh:"หาปลาสามวัน ตากแหสองวัน (ทำๆ หยุดๆ)", exampleEn:"Lack of perseverance."}
+];
+
+// ── Section manager ───────────────────────────────────────────────
+const SECS = ['welcome','narration','game','quiz','chat','summary'];
+
+function handleQuizClick() {
+  if(unlockedCount < 40) {
+    showAlert(t("🔒 แบบทดสอบยังถูกล็อคอยู่!", "🔒 Quiz is Locked!"), t("คุณต้องไปเล่นมินิเกมเพื่อปลดล็อคคำศัพท์ให้ครบ 40 คำก่อนครับ", "You must play the game to unlock 40 words first."), t("ตกลง", "OK"));
+    return;
+  }
+  show('quiz');
+}
+
+function show(n){
+  SECS.forEach(s=>{
+    document.getElementById('s-'+s).classList.remove('on');
+    const nb=document.getElementById('n-'+s); if(nb) nb.classList.remove('on');
+  });
+  document.getElementById('s-'+n).classList.add('on');
+  const nb=document.getElementById('n-'+n); if(nb) nb.classList.add('on');
+  document.getElementById('panel').scrollTop = 0;
+  stopTTS();
+  
+  if(n==='quiz' && qState.idx===0) startQuiz();
+  if(n==='chat' && !chatGreeted){ chatGreeted=true; greetChat(); }
+  if(n==='summary') buildSummary();
+}
+
+let panelVisible = true;
+function togglePanel(forceState){
+  panelVisible = forceState !== undefined ? forceState : !panelVisible;
+  document.getElementById('panel').style.display = panelVisible ? 'block' : 'none';
+}
+
+function updateDiscoveryCounter(){
+  document.getElementById('vc-found').textContent = unlockedCount;
+  document.getElementById('vc-fill').style.width = (unlockedCount/40*100)+'%';
+  document.getElementById('m-count').textContent = unlockedCount;
+  document.getElementById('m-fill').style.width = (unlockedCount/40*100)+'%';
+  
+  let nextLevel = unlockedCount + 1;
+  if(nextLevel > 40) nextLevel = 40;
+  document.getElementById('btn-level-num').textContent = nextLevel;
+  
+  if(unlockedCount === 40){
+    document.getElementById('vcounter').style.borderColor='rgba(68,255,132,.7)';
+    document.getElementById('vcounter').style.boxShadow='0 0 18px rgba(68,255,132,.3)';
+    const b = document.getElementById('btn-start-game');
+    b.textContent = t("🎉 เก็บคำศัพท์ครบแล้ว! ไปทำแบบทดสอบกันเถอะ", "🎉 All words unlocked! Go to Quiz");
+    b.onclick = handleQuizClick;
+  }
+}
+
+// ── มินิเกมกระโดด (Physics Jump Game Engine) ──────────────
+let isGameRunning = false;
+let isJumping = false;
+let jumpVelocity = 0;
+const GRAVITY = -0.018; 
+const JUMP_POWER = 0.28; 
+const BASE_Y = 1.6; 
+
+let obstaclesDodged = 0;
+let currentTargetDodges = 3;
+let currentObsSpeed = 1800;
+let obstacles = [];
+let gameLoopId;
+
+let lastTime = 0; // ตัวแปรสำหรับจับเวลา Delta Time
+
+function startJumpGame(btnElement) {
+  if(unlockedCount >= 40) return;
+  if(btnElement) btnElement.blur();
+  document.activeElement.blur();
+  
+  togglePanel(false);
+  document.getElementById('game-hud').style.display = 'block';
+  document.getElementById('jump-hint').style.display = 'block';
+  
+  const rig = document.getElementById('rig');
+  rig.setAttribute('position', '0 50 0');
+  
+  const cam = document.getElementById('cam');
+  cam.setAttribute('look-controls', 'enabled', false);
+  cam.setAttribute('wasd-controls', 'enabled', false);
+  cam.setAttribute('rotation', '0 0 0');
+  cam.object3D.position.set(0, BASE_Y, 0);
+  
+  document.getElementById('game-zone').setAttribute('visible', 'true');
+  
+  let level = unlockedCount + 1;
+  currentTargetDodges = 3 + Math.floor(unlockedCount / 8); 
+  currentObsSpeed = 2000 - (unlockedCount * 30); 
+  if(currentObsSpeed < 800) currentObsSpeed = 800;
+
+  const borderL = document.getElementById('game-border-l');
+  const borderR = document.getElementById('game-border-r');
+  let neonColor = '#3a70ff'; 
+  if(level > 10) neonColor = '#44ff84'; 
+  if(level > 20) neonColor = '#C4A4FF'; 
+  if(level > 30) neonColor = '#ff4444'; 
+  
+  borderL.setAttribute('color', neonColor);
+  borderL.setAttribute('material', `emissive:${neonColor}; emissiveIntensity:0.5`);
+  borderR.setAttribute('color', neonColor);
+  borderR.setAttribute('material', `emissive:${neonColor}; emissiveIntensity:0.5`);
+
+  document.getElementById('hud-level').innerText = level;
+  document.getElementById('hud-target').innerText = currentTargetDodges;
+  
+  isGameRunning = true;
+  isJumping = false;
+  obstaclesDodged = 0;
+  document.getElementById('hud-score').innerText = obstaclesDodged;
+  clearObstacles();
+  
+  lastTime = performance.now(); // เริ่มจับเวลา
+  scheduleNextObstacle();
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function stopJumpGame(win) {
+  isGameRunning = false;
+  cancelAnimationFrame(gameLoopId);
+  clearObstacles();
+  
+  document.getElementById('game-hud').style.display = 'none';
+  document.getElementById('jump-hint').style.display = 'none';
+  document.getElementById('game-zone').setAttribute('visible', 'false');
+  
+  const rig = document.getElementById('rig');
+  rig.setAttribute('position', '0 0 0');
+  const cam = document.getElementById('cam');
+  cam.setAttribute('look-controls', 'enabled', true);
+  cam.setAttribute('wasd-controls', 'enabled', true);
+  cam.object3D.position.set(0, BASE_Y, 0);
+  
+  if(!win) {
+    showAlert(t("💥 ชนสิ่งกีดขวาง!", "💥 You hit an obstacle!"), t("ไม่เป็นไรนะ ลองตั้งสติแล้วพยายามหลบใหม่อีกครั้ง", "It's okay, try again!"), t("ลองใหม่", "Try Again"), () => togglePanel(true));
+  }
+}
+
+function scheduleNextObstacle() {
+  if(!isGameRunning) return;
+  spawnObstacle();
+  if(obstaclesDodged < currentTargetDodges) {
+    let minSpawnRate = Math.max(800, 1500 - (unlockedCount * 15));
+    let randomDelay = Math.random() * 1000;
+    setTimeout(scheduleNextObstacle, minSpawnRate + randomDelay);
+  }
+}
+
+function spawnObstacle() {
+  if(!isGameRunning) return;
+  let level = unlockedCount + 1;
+  let r = Math.random();
+  let type = 'normal';
+
+  if (level > 10 && r > 0.7) type = 'high';
+  else if (level > 5 && r > 0.5) type = 'fast';
+
+  let color = '#ff4444';
+  let width = 1.5;
+  let height = 0.8;
+  let posY = 0.4;
+  let dur = currentObsSpeed;
+
+  if (type === 'fast') { color = '#FFD700'; width = 1.0; dur = currentObsSpeed * 0.6; } 
+  else if (type === 'high') { color = '#00ffff'; width = 2.5; height = 0.2; posY = 2.5; }
+
+  const obs = document.createElement('a-box');
+  obs.setAttribute('color', color);
+  obs.setAttribute('width', width);
+  obs.setAttribute('height', height);
+  obs.setAttribute('depth', '0.5');
+  obs.setAttribute('position', `0 ${posY} -25`);
+  
+  if(type === 'high') obs.setAttribute('material', `emissive:${color}; emissiveIntensity:0.8`);
+
+  obs.setAttribute('animation', `property: position; to: 0 ${posY} 5; dur: ${dur}; easing: linear`);
+  document.getElementById('game-zone').appendChild(obs);
+  obstacles.push(obs);
+
+  setTimeout(() => {
+    if(obs.parentNode) { obs.removeAttribute('animation'); obs.parentNode.removeChild(obs); }
+    const index = obstacles.indexOf(obs); if(index > -1) obstacles.splice(index, 1);
+    if(isGameRunning) {
+      obstaclesDodged++; document.getElementById('hud-score').innerText = obstaclesDodged;
+      if(obstaclesDodged >= currentTargetDodges) winLevel();
+    }
+  }, dur);
+}
+
+function jump() {
+  if(!isGameRunning || isJumping) return;
+  isJumping = true;
+  jumpVelocity = JUMP_POWER; 
+  document.getElementById('jump-hint').style.display = 'none';
+}
+
+function gameLoop(timestamp) {
+  if(!isGameRunning) return;
+
+  if (!timestamp) timestamp = performance.now();
+  let deltaTime = timestamp - lastTime;
+  lastTime = timestamp;
+
+  let timeScale = deltaTime / 16.666;
+  if (timeScale > 3) timeScale = 3;
+
+  const cam = document.getElementById('cam');
+  
+  if(isJumping) {
+    cam.object3D.position.y += (jumpVelocity * timeScale);
+    jumpVelocity += (GRAVITY * timeScale);
+    
+    if(cam.object3D.position.y <= BASE_Y) {
+      cam.object3D.position.y = BASE_Y;
+      isJumping = false;
+    }
+  }
+
+  const camY = cam.object3D.position.y; 
+  for(let i=0; i<obstacles.length; i++) {
+    const obs = obstacles[i]; 
+    if(!obs || !obs.object3D) continue;
+    
+    const obsZ = obs.object3D.position.z; 
+    const obsColor = obs.getAttribute('color');
+    
+    if(obsZ > -1.0 && obsZ < 1.0) {
+      if(obsColor === '#00ffff') { 
+        if(camY > 1.8) { stopJumpGame(false); return; } 
+      } else { 
+        if(camY < 2.2) { stopJumpGame(false); return; } 
+      }
+    }
+  }
+  
+  gameLoopId = requestAnimationFrame(gameLoop);
+}
+
+function clearObstacles() {
+  obstacles.forEach(obs => { if(obs.parentNode) { obs.removeAttribute('animation'); obs.parentNode.removeChild(obs); } });
+  obstacles = [];
+}
+
+function winLevel() {
+  stopJumpGame(true);
+  const newWord = VOCAB_DATA[unlockedCount];
+  unlockedCount++;
+  updateDiscoveryCounter();
+  
+  if(newWord.el) newWord.el.components['ar-vocab-card'].forceUnlock();
+  
+  document.getElementById('wt-h').textContent = newWord.hanzi;
+  document.getElementById('wt-p').textContent = newWord.pinyin;
+  document.getElementById('wt-e').textContent = currentLang === 'en' ? newWord.english : newWord.translation;
+  document.getElementById('wt-ex').textContent = newWord.example;
+  document.getElementById('wt-exen').textContent = currentLang === 'en' ? newWord.exampleEn : newWord.exampleTh;
+  document.getElementById('word-tip').style.display = 'block';
+  
+  _currentWordAudio = { hanzi: newWord.hanzi, example: newWord.example };
+  speakWord(newWord.hanzi, newWord.example);
+}
+
+window.addEventListener('keydown', (e) => { if(e.code === 'Space' && isGameRunning) { e.preventDefault(); jump(); } });
+window.addEventListener('touchstart', (e) => { if(isGameRunning) jump(); });
+window.addEventListener('mousedown', (e) => { if(isGameRunning && e.target.tagName !== 'BUTTON') jump(); });
+
+// ── A-Frame Components ──────────
+AFRAME.registerComponent('teleport-spot',{
+  schema:{ label:{default:''}, color:{default:'#4080ff'}, menu:{default:''} },
+  init:function(){
+    const d=this.data;
+    const torus=document.createElement('a-torus'); torus.setAttribute('radius','0.8'); torus.setAttribute('radiusTubular','0.06'); torus.setAttribute('color',d.color); torus.setAttribute('opacity','0.7'); torus.setAttribute('material','shader:flat;color:'+d.color+';opacity:0.7'); torus.setAttribute('animation','property:rotation;to:0 360 0;loop:true;dur:7000;easing:linear'); torus.setAttribute('class','clickable'); this.el.appendChild(torus);
+    const disk=document.createElement('a-circle'); disk.setAttribute('radius','0.75'); disk.setAttribute('color',d.color); disk.setAttribute('opacity','0.15'); disk.setAttribute('material','shader:flat;color:'+d.color+';opacity:0.15;side:double'); disk.setAttribute('rotation','-90 0 0'); this.el.appendChild(disk);
+    const cv=document.createElement('canvas'); cv.width=256; cv.height=80; const ctx=cv.getContext('2d'); ctx.font='bold 42px sans-serif'; ctx.fillStyle=d.color; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(d.label,128,40); const tex=new THREE.CanvasTexture(cv); const lbl=document.createElement('a-plane'); lbl.setAttribute('width','2'); lbl.setAttribute('height','0.6'); lbl.setAttribute('position','0 1.6 0'); lbl.setAttribute('material','shader:flat;transparent:true;alphaTest:0.05'); this.el.appendChild(lbl); lbl.addEventListener('loaded',()=>{ lbl.getObject3D('mesh').material.map=tex; lbl.getObject3D('mesh').material.needsUpdate=true; });
+    const beam=document.createElement('a-cylinder'); beam.setAttribute('height','0.02'); beam.setAttribute('radius','0.04'); beam.setAttribute('color',d.color); beam.setAttribute('opacity','0.5'); beam.setAttribute('material','shader:flat;color:'+d.color+';opacity:0.5'); beam.setAttribute('position','0 0.01 0'); this.el.appendChild(beam);
+    
+    const self=this;
+    const onTeleport = () => { 
+      document.getElementById('rig').setAttribute('position',{x:self.el.getAttribute('position').x, y:0, z:self.el.getAttribute('position').z}); 
+      if(self.data.menu) {
+        if(self.data.menu === 'quiz' && unlockedCount < 40) {
+          showAlert(t("🔒 แบบทดสอบยังถูกล็อคอยู่!", "🔒 Quiz is Locked!"), t("คุณต้องไปเล่นมินิเกมเพื่อปลดล็อคคำศัพท์ให้ครบ 40 คำก่อนครับ", "You must play the game to unlock 40 words first."), t("ตกลง", "OK"));
+        } else {
+          show(self.data.menu); togglePanel(true);
+        }
+      }
+    };
+    torus.classList.add('clickable'); torus.addEventListener('click', onTeleport);
+    disk.classList.add('clickable'); disk.addEventListener('click', onTeleport);
+    [torus,disk].forEach(el=>{ el.addEventListener('mouseenter',()=>{ torus.setAttribute('opacity','1'); }); el.addEventListener('mouseleave',()=>{ torus.setAttribute('opacity','0.7'); }); });
+  }
+});
+
+AFRAME.registerComponent('ar-vocab-card',{
+  schema:{
+    num:{default:1}, hanzi:{default:''}, pinyin:{default:''}, translation:{default:''}, english:{default:''}, example:{default:''}, exampleTh:{default:''}, exampleEn:{default:''}, color:{default:'#7EB8FF'}, category:{default:''}
+  },
+  init:function(){
+    const d=this.data; this._found=false;
+    this.cv = document.createElement('canvas'); this.cv.width = 512; this.cv.height = 320;
+    this._makeCard(false, this.cv);
+    this.tex = new THREE.CanvasTexture(this.cv);
+    
+    const applyTexture = () => {
+      const mesh = this.el.getObject3D('mesh');
+      if(mesh) mesh.material = new THREE.MeshBasicMaterial({map: this.tex, transparent: true, alphaTest: 0.03});
+    };
+    if (this.el.hasLoaded) applyTexture(); else this.el.addEventListener('loaded', applyTexture);
+    
+    const glow=document.createElement('a-plane'); glow.setAttribute('width','2.9'); glow.setAttribute('height','2.0'); glow.setAttribute('position','0 0 -0.02'); glow.setAttribute('material',`shader:flat;color:${d.color};opacity:0.1;transparent:true`);
+    const dur=2200+Math.floor(Math.random()*1400); glow.setAttribute('animation',`property:components.material.material.opacity;from:0.12;to:0.03;loop:true;dur:${dur};direction:alternate`); this.el.appendChild(glow); this.glowEl=glow;
+    const pos=this.el.getAttribute('position'); this.el.setAttribute('animation__bob',`property:position;to:${pos.x} ${(pos.y+0.45).toFixed(2)} ${pos.z};loop:true;dur:${2800+Math.floor(Math.random()*1600)};direction:alternate;easing:easeInOutSine`);
+    
+    this.el.classList.add('clickable');
+    this.el.addEventListener('click',()=> {
+      if(!this._found) {
+        showAlert(t("🔒 ยังไม่ได้เก็บ!", "🔒 Not Collected!"), t("ต้องไปเล่นมินิเกมกระโดดเพื่อดูความหมายของคำนี้ครับ", "Play the mini-game to see the translation."), t("ตกลง", "OK"));
+      } else {
+        showWordTip({hanzi:d.hanzi, pinyin:d.pinyin, translation: currentLang==='en'?d.english:d.translation, example:d.example, exampleTh: currentLang==='en'?d.exampleEn:d.exampleTh});
+      }
+    });
+    this.el.addEventListener('mouseenter',()=>this.el.setAttribute('scale','1.1 1.1 1.1'));
+    this.el.addEventListener('mouseleave',()=>this.el.setAttribute('scale','1 1 1'));
+  },
+  forceUnlock: function() {
+    if(!this._found) {
+      this._found = true; this._makeCard(true, this.cv); 
+      if(this.tex) this.tex.needsUpdate = true;
+      if(this.glowEl) this.glowEl.setAttribute('material','shader:flat;color:#44ff84;opacity:0.18;transparent:true');
+      this.el.setAttribute('animation__found','property:scale;from:1.2 1.2 1.2;to:1 1 1;dur:300;easing:easeOutQuad');
+    }
+  },
+  updateTranslation: function() {
+    this._makeCard(this._found, this.cv);
+    if(this.tex) this.tex.needsUpdate = true;
+  },
+  _rr:function(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); },
+  _makeCard:function(found, cv){
+    const d=this.data; const W=512,H=320; const ctx = cv.getContext('2d'); ctx.clearRect(0, 0, W, H);
+    const bg=ctx.createLinearGradient(0,0,0,H); bg.addColorStop(0, found?'#0d2010':'#060e28'); bg.addColorStop(1, found?'#081508':'#030812'); ctx.fillStyle=bg; this._rr(ctx,0,0,W,H,22); ctx.fill();
+    ctx.shadowColor=found?'#44ff84':d.color; ctx.shadowBlur=found?22:12; ctx.strokeStyle=found?'#44ff84':d.color; ctx.lineWidth=found?4:2.5; this._rr(ctx,2,2,W-4,H-4,20); ctx.stroke(); ctx.shadowBlur=0;
+    const stripe=ctx.createLinearGradient(0,0,W,0); stripe.addColorStop(0,d.color+'44'); stripe.addColorStop(1,'transparent'); ctx.fillStyle=stripe; ctx.fillRect(0,0,W,48); 
+    const fontStack = '"Microsoft YaHei", "Sarabun", "Segoe UI", sans-serif';
+    ctx.font=`bold 18px ${fontStack}`; ctx.fillStyle=d.color; ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText(`#${String(d.num).padStart(2,'0')}`,16,14);
+    if(d.category){ const cw=ctx.measureText(d.category).width+16; ctx.fillStyle='rgba(255,255,255,0.08)'; this._rr(ctx,W-cw-12,10,cw,24,6); ctx.fill(); ctx.font=`12px ${fontStack}`; ctx.fillStyle='rgba(200,220,255,0.7)'; ctx.textAlign='right'; ctx.fillText(d.category,W-16,16); }
+    ctx.font=`bold 96px ${fontStack}`; ctx.fillStyle=found?'#aaffcc':d.color; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.shadowColor=d.color; ctx.shadowBlur=found?28:16; ctx.fillText(d.hanzi,W/2,155); ctx.shadowBlur=0;
+    ctx.strokeStyle='rgba(255,255,255,0.12)'; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(36,202); ctx.lineTo(W-36,202); ctx.stroke();
+    ctx.font=`26px ${fontStack}`; ctx.fillStyle='rgba(175,210,255,0.88)'; ctx.textAlign='center'; ctx.textBaseline='top'; ctx.fillText(d.pinyin,W/2,212);
+    
+    let meaningText = currentLang === 'en' ? d.english : d.translation;
+    let unlockedText = currentLang === 'en' ? '✓ Unlocked' : '✓ ปลดล็อคแล้ว';
+    let lockedText = currentLang === 'en' ? '🔒 Play game to unlock' : '🔒 เล่นเกมเพื่อดูความหมาย';
+    let statusText = currentLang === 'en' ? 'Locked' : 'ยังไม่เก็บ';
+
+    if(found){ 
+        ctx.font=`bold 24px ${fontStack}`; ctx.fillStyle='#FFD700'; ctx.fillText(meaningText,W/2,250); 
+        ctx.font=`15px ${fontStack}`; ctx.fillStyle='rgba(68,255,132,0.9)'; ctx.textAlign='right'; ctx.fillText(unlockedText,W-16,H-20);
+    } else { 
+        ctx.font=`italic 16px ${fontStack}`; ctx.fillStyle='rgba(140,170,255,0.5)'; ctx.fillText(lockedText,W/2,252); 
+        ctx.font=`15px ${fontStack}`; ctx.fillStyle='rgba(120,150,255,0.4)'; ctx.textAlign='right'; ctx.fillText(statusText,W-16,H-20); 
+    }
+  }
+});
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const starsEl=document.getElementById('stars');
+  for(let i=0;i<200;i++){
+    const theta=Math.random()*Math.PI*2; const phi=Math.acos(2*Math.random()-1); const r=48;
+    const x=(r*Math.sin(phi)*Math.cos(theta)).toFixed(1); const y=(r*Math.cos(phi)).toFixed(1); const z=(r*Math.sin(phi)*Math.sin(theta)).toFixed(1);
+    const sz=(Math.random()*.07+.02).toFixed(3); const op=(Math.random()*.5+.25).toFixed(2);
+    const sp=document.createElement('a-sphere'); sp.setAttribute('position',`${x} ${y} ${z}`); sp.setAttribute('radius',sz); sp.setAttribute('material',`shader:flat;color:#ffffff;opacity:${op}`);
+    if(Math.random()>.72) sp.setAttribute('animation',`property:components.material.material.opacity;from:${op};to:0.05;loop:true;dur:${Math.floor(Math.random()*3000+1200)};direction:alternate`);
+    starsEl.appendChild(sp);
+  }
+
+  const wp=document.getElementById('vocab-planes');
+  VOCAB_DATA.forEach(v=>{
+    const pl=document.createElement('a-plane'); pl.setAttribute('position', v.pos); pl.setAttribute('rotation', v.rot); pl.setAttribute('width', '2.65'); pl.setAttribute('height', '1.65'); pl.setAttribute('material','shader:flat;transparent:true;opacity:0.0');
+    pl.setAttribute('ar-vocab-card', {num:v.num, hanzi:v.hanzi, pinyin:v.pinyin, translation:v.translation, english:v.english, category:v.category, color:v.color, example:v.example, exampleTh:v.exampleTh, exampleEn:v.exampleEn});
+    v.el = pl; wp.appendChild(pl);
+  });
+  
+  updateDiscoveryCounter();
+  startQuiz();
+});
+
+let _currentWordAudio = { hanzi:'', example:'' };
+function showWordTip(data){
+  document.getElementById('wt-h').textContent = data.hanzi; document.getElementById('wt-p').textContent = data.pinyin; document.getElementById('wt-e').textContent = data.translation;
+  document.getElementById('wt-ex').textContent = data.example; document.getElementById('wt-exen').textContent = data.exampleTh; document.getElementById('word-tip').style.display = 'block';
+  _currentWordAudio = { hanzi: data.hanzi, example: data.example }; speakWord(data.hanzi, data.example);
+}
+function closeWordTip(){ document.getElementById('word-tip').style.display='none'; if(window.speechSynthesis) speechSynthesis.cancel(); document.getElementById('wt-speak').classList.remove('speaking'); togglePanel(true); }
+function replayWordAudio(){ speakWord(_currentWordAudio.hanzi, _currentWordAudio.example); }
+
+function speakWord(hanzi, example){
+  if(!window.speechSynthesis) return; speechSynthesis.cancel();
+  const btn = document.getElementById('wt-speak'); btn.classList.add('speaking'); btn.textContent = t('🔊 กำลังอ่าน...', '🔊 Reading...');
+  const u1 = new SpeechSynthesisUtterance(hanzi); u1.lang = 'zh-CN'; u1.rate = 0.72; u1.pitch = 1.1;
+  const u2 = new SpeechSynthesisUtterance(example || ''); u2.lang = 'zh-CN'; u2.rate = 0.82; u2.pitch = 1;
+  u2.onend = () => { btn.classList.remove('speaking'); btn.textContent = t('🔊 ออกเสียง', '🔊 Pronounce'); };
+  u2.onerror = u2.onend;
+  const voices = speechSynthesis.getVoices(); const zhVoice = voices.find(v => v.lang.startsWith('zh'));
+  if(zhVoice){ u1.voice = zhVoice; u2.voice = zhVoice; }
+  if(!example){ u1.onend = () => { btn.classList.remove('speaking'); btn.textContent = t('🔊 ออกเสียง', '🔊 Pronounce'); }; u1.onerror = u1.onend; }
+  speechSynthesis.speak(u1); if(example) speechSynthesis.speak(u2);
+}
+
+let ttsU = null;
+const TTS = {
+  1:`我来了两个多月了，对这儿的生活差不多已经习惯了，不过有的地方还不太习惯。总觉得这儿的气候特别干燥。宿舍周围不太干净，也不太安静，食堂里的菜太油腻。我每天早上七点多才起床，所以常常没时间吃早饭，喝杯牛奶就去上课了。课间休息的时候，我可以去喝杯咖啡，吃一块点心。中午我去食堂吃午饭，因为吃饭的人很多，所以常常要等四五分钟才能买到饭。吃完饭，我回宿舍看书或者听一会儿音乐。中午我从来不睡午觉。下午，有时候上两节课，有时候自己学习。四点以后我去体育馆锻炼身体，每天都坚持锻炼一个小时，所以身体很好。每天晚上一般要复习、预习两三个小时，常常学到十一点多才睡觉。我很感谢父母给我这个机会，让我来中国留学。原来打算学一年，现在准备再延长一年。`,
+  2:`关经理：你好，王老师，每天都起得这么早吗？王老师：对，因为我练气功，所以我每天五点就起来了。关经理：练了多长时间了？王老师：已经练了好几年了。关经理：每天练多长时间？王老师：不一定，有时候练一个钟头，有时候半个钟头。关经理：效果怎么样？王老师：挺好的。以前我有好几种慢性病，高血压、失眠，坚持练了几年，这些病差不多都好了。你也来练练吧。关经理：练气功必须坚持天天练，三天打鱼，两天晒网不行。我也很想练，但是工作太忙，没有时间。`,
+  3:`生词朗读。习惯。干燥。油腻。差不多。延长。气功。效果。机会。不一定。慢性病。高血压。失眠。原来。坚持。感谢。必须。`
+};
+function readTTS(n){ stopTTS(); if(!window.speechSynthesis){document.getElementById('tts-st').textContent=t('⚠ เบราว์เซอร์ไม่รองรับ','⚠ Not Supported');return;} ttsU = new SpeechSynthesisUtterance(TTS[n]); ttsU.lang='zh-CN'; ttsU.rate=0.82; const voices = speechSynthesis.getVoices(); const zh = voices.find(v=>v.lang.startsWith('zh')); if(zh) ttsU.voice = zh; ttsU.onstart = ()=>document.getElementById('tts-st').textContent=t('🔊 กำลังอ่าน...','🔊 Reading...'); ttsU.onend = ()=>document.getElementById('tts-st').textContent=t('✓ อ่านจบแล้ว','✓ Finished'); speechSynthesis.speak(ttsU); }
+function stopTTS(){ if(window.speechSynthesis) speechSynthesis.cancel(); document.getElementById('tts-st').textContent=t('คลิกปุ่มเพื่อเริ่มฟังเสียง','Click button to start'); }
+
+// ── QUIZ ─────────────────────────────────────────────────
+const QQ=[ {q:'1. คำว่า "差不多" แปลว่าอะไร? / What does "差不多" mean?',opts:['A. พอดีเป๊ะ / Exactly','B. เกือบจะ / Almost','C. สมบูรณ์แบบ / Perfect','D. มากๆ / Very much'],ans:1,tip:'"差不多" แปลว่า เกือบจะ (nearly / almost)'}, {q:'2. เติมคำ: 食堂里的菜太___，我不太喜欢吃。 (อาหารในโรงอาหารมัน___เกินไป)',opts:['A. 油腻 (มัน/เลี่ยน)','B. 干燥 (แห้งแล้ง)','C. 干净 (สะอาด)','D. 安静 (เงียบสงบ)'],ans:0,tip:'ใช้คำว่า "油腻" (มัน/เลี่ยน) เพื่ออธิบายอาหารที่มีน้ำมันเยอะ'}, {q:'3. เขาสุขภาพไม่ค่อยดี มี ___ หลายอย่าง เช่น โรคความดันและนอนไม่หลับ',opts:['A. 习惯 (ความเคยชิน)','B. 效果 (ผลลัพธ์)','C. 慢性病 (โรคเรื้อรัง)','D. 好处 (ข้อดี)'],ans:2,tip:'"慢性病" (โรคเรื้อรัง) ความดันสูงและนอนไม่หลับจัดเป็นโรคเรื้อรัง'}, {q:'4. โครงสร้างพื้นฐานของ การบอกระยะเวลา (时量补语) ที่ถูกต้องคือข้อใด?',opts:['A. ประธาน ＋ ระยะเวลา ＋ กริยา','B. ประธาน ＋ กริยา（+了）＋ ระยะเวลา','C. ประธาน ＋ 了 ＋ ระยะเวลา ＋ กริยา','D. ประธาน ＋ กรรม ＋ ระยะเวลา'],ans:1,tip:'ระยะเวลาจะต้องวางไว้หลังคำกริยาเสมอ: 他住了两年.'}, {q:'5. ประโยคในข้อใดแสดงว่า "การกระทำนั้นยังคงดำเนินอยู่"?',opts:['A. 他学了汉语两年。','B. 他学了汉语两年了。','C. 他两年学了汉语。','D. 他汉语学两年了。'],ans:1,tip:'การมี "了" ปิดท้ายประโยค (了 2 ตัว) หมายถึงเหตุการณ์ยังดำเนินมาจนถึงปัจจุบัน (ยังเรียนอยู่)'}, {q:'6. การใช้คำกริยาแยกได้ (离合动词) "游泳" (ว่ายน้ำ) กับเวลา 1 ชั่วโมง ข้อใดถูกต้อง?',opts:['A. 我游泳了一个小时','B. 我游了一个小时泳','C. 我游泳一个小时了','D. 我一个小时游了泳'],ans:1,tip:'กริยาแยกได้ จะต้องแยกคำออก แล้วเอาเวลาแทรกตรงกลาง — 游 ＋ 了一个小时 ＋ 泳.'}, {q:'7. ประโยคใดใช้ "多" (กว่าๆ) ได้ถูกต้อง?',opts:['A. 他学了三多年汉语','B. 这件衣服六十多块钱','C. 我等了多半个小时','D. 昨天来了十人多'],ans:1,tip:'"多" เมื่อใช้กับจำนวนตัวเลขที่ลงท้ายด้วย 0 (เช่น 60) จะต้องวางไว้หน้าลักษณนาม: 六十多块 (หกสิบกว่าหยวน).'}, {q:'8. จากบทความที่ 1 ตอนเที่ยง "ฉัน" มักจะทำอะไร?',opts:['A. นอนกลางวัน','B. ไปยิมออกกำลังกาย','C. อ่านหนังสือหรือฟังเพลง','D. ทบทวนบทเรียน 2-3 ชั่วโมง'],ans:2,tip:'ในบทเรียน: "吃完饭，我回宿舍看书或者听一会儿音乐。" (กินข้าวเสร็จกลับหอไปอ่านหนังสือหรือฟังเพลง)'}, {q:'9. จากบทสนทนาที่ 2 การฝึกชี่กงของอาจารย์หวังให้ผลลัพธ์อย่างไร?',opts:['A. น้ำหนักลดลง','B. โรคความดันและนอนไม่หลับเกือบจะหายหมดแล้ว','C. ทำงานได้ดีขึ้น','D. ไม่ต้องกินยาอีกเลย'],ans:1,tip:'"高血压、失眠，坚持练了几年，这些病差不多都好了。" (โรคความดัน นอนไม่หลับ เกือบจะหายหมดแล้ว)'}, {q:'10. ทำไมผู้จัดการกวนถึงไม่ไปฝึกชี่กง?',opts:['A. ไม่ชอบออกกำลังกาย','B. สุขภาพดีอยู่แล้ว','C. งานยุ่งมาก ไม่มีเวลา','D. คิดว่าไม่ได้ผล'],ans:2,tip:'"我也很想练，但是工作太忙，没有时间。" (ฉันก็อยากฝึกแต่งานยุ่ง ไม่มีเวลา)'} ];
+let qState={idx:0,score:0,log:[],answered:false};
+function startQuiz(){ qState={idx:0,score:0,log:[],answered:false}; document.getElementById('quiz-end').style.display='none'; document.getElementById('quiz-main').style.display='block'; document.getElementById('q-score').textContent=0; renderQQ(); }
+function resetQuiz(){ startQuiz(); }
+function renderQQ(){ const q=QQ[qState.idx]; if(!q){endQuiz();return;} qState.answered=false; document.getElementById('q-num').textContent=qState.idx+1; document.getElementById('q-bar').style.width=(qState.idx/QQ.length*100)+'%'; document.getElementById('q-q').innerHTML=q.q; document.getElementById('q-fb').textContent=''; document.getElementById('q-next').style.display='none'; const c=document.getElementById('q-opts'); c.innerHTML=''; q.opts.forEach((o,i)=>{ const b=document.createElement('button'); b.className='qopt'; b.textContent=o; b.onclick=()=>pickQ(i,b); c.appendChild(b); }); }
+function pickQ(i,btn){ if(qState.answered)return; qState.answered=true; const q=QQ[qState.idx]; document.querySelectorAll('.qopt').forEach(b=>{ b.disabled=true; b.style.pointerEvents='none'; }); const ok=i===q.ans; if(ok){ btn.classList.add('ok'); qState.score++; document.getElementById('q-score').textContent=qState.score; document.getElementById('q-fb').innerHTML='<span style="color:#44ff84">✓ '+t('ถูกต้อง!','Correct!')+'</span> '+q.tip; }else{ btn.classList.add('no'); document.querySelectorAll('.qopt')[q.ans].classList.add('ok'); document.getElementById('q-fb').innerHTML='<span style="color:#ff5555">✗ '+t('ผิดครับ','Wrong')+'</span> '+q.tip; } qState.log.push({ok,chosen:q.opts[i],right:q.opts[q.ans]}); if(qState.idx<QQ.length-1) document.getElementById('q-next').style.display='block'; else setTimeout(endQuiz,2500); }
+function nextQ(){ qState.idx++; renderQQ(); }
+function endQuiz(){ document.getElementById('quiz-main').style.display='none'; document.getElementById('quiz-end').style.display='block'; document.getElementById('q-bar').style.width='100%'; const s=qState.score,tTotal=QQ.length; document.getElementById('q-final').textContent=s+'/'+tTotal; document.getElementById('q-grade').textContent=s>=9?'🌟 '+t('ยอดเยี่ยม!','Excellent!')+' (90–100%)':s>=7?'👍 '+t('ดีมาก!','Good!')+' (70–89%)':s>=5?'📖 '+t('ผ่านเกณฑ์','Pass')+' (50–69%)':'⚠ '+t('พยายามอีกนิด','Needs work')+' (0–49%)'; const rv=document.getElementById('q-review'); rv.innerHTML=`<div style="color:#C4A4FF;font-weight:bold;margin-bottom:7px">${t('ทบทวนคำตอบ','Review')}：</div>`; qState.log.forEach((r,i)=>{ rv.innerHTML+=`<div class="rrow"><span style="color:${r.ok?'#44ff84':'#ff5555'}">${r.ok?'✓':'✗'}</span> Q${i+1}：${r.ok?t('ถูกต้อง ✓','Correct ✓'):t('คุณตอบ','Chose')+' "'+r.chosen+'" → '+t('ที่ถูกต้องคือ','Answer')+': "'+r.right+'"'}</div>`; }); const d=lsGet(); if(!d.quizHistory) d.quizHistory=[]; d.quizHistory.push({score:s,total:tTotal,date:new Date().toLocaleDateString('th-TH'),pct:Math.round(s/tTotal*100),log:qState.log.map(r=>r.ok)}); lsSave(d); rv.innerHTML+=`<div style="text-align:center;margin-top:16px"><button class="btn green" onclick="show('summary')" style="font-size:14px;padding:10px 28px">📊 ${t('ดูตารางสรุปผล','View Summary')}</button></div>`; }
+
+function lsGet(){ try{return JSON.parse(localStorage.getItem('vr_l5_scores_final'))||{};}catch(e){return {};} }
+function lsSave(d){ try{localStorage.setItem('vr_l5_scores_final',JSON.stringify(d));}catch(e){} }
+
+function buildSummary(){
+  const d=lsGet(); const qh=d.quizHistory||[];
+  if(!qh.length){ document.getElementById('summary-body').innerHTML=`<div style="text-align:center;color:rgba(160,185,255,.55);font-size:14px;padding:30px 0">${t('เมื่อทำแบบทดสอบเสร็จ คะแนนจะแสดงที่นี่ครับ','Scores will appear here after quiz')}</div>`; return; }
+  const bestQuiz = Math.max(...qh.map(x=>x.score)); const qPct = Math.round(bestQuiz/10*100);
+  let html=`<div class="score-cards" style="display:block;"><div class="scard" style="max-width:300px;margin:0 auto;"><div class="scard-icon">📝</div><div class="scard-lbl">${t('แบบทดสอบ','Quiz')}<br><small style="color:rgba(140,170,255,.45)">${t('ทำไป '+qh.length+' ครั้ง', qh.length+' attempts')}</small></div><div class="scard-val">${bestQuiz}</div><div class="scard-sub">${t('เต็ม 10','Max 10')} &nbsp;·&nbsp; ${t('สูงสุด','Best')}: ${qPct}%</div><div class="scard-bar"><div class="scard-fill" style="width:${qPct}%;background:linear-gradient(90deg,#ffa030,#ffe066)"></div></div></div></div>`;
+  html+=`<div class="hist-section"><div class="hist-title" style="color:#FFE066">📝 ${t('ประวัติแบบทดสอบ','Quiz History')}</div>`;
+  qh.forEach((r,i)=>{ const col=r.pct>=90?'#44ff84':r.pct>=70?'#FFE066':r.pct>=50?'#7EB8FF':'#FF9A7E'; html+=`<div class="hist-row"><span style="color:rgba(160,185,255,.45);min-width:80px">${r.date}</span><span class="hist-badge" style="background:${col}22;color:${col};border:1px solid ${col}66">${r.score}/10</span><div class="hist-bar-wrap"><div class="hist-bar-fill" style="width:${r.pct}%;background:${col}"></div></div><span style="min-width:34px;text-align:right">${r.pct}%</span></div>`; });
+  html+=`</div><div style="text-align:center;margin-top:18px;"><button class="btn red" onclick="clearHistory()">🗑 ${t('ล้างประวัติทั้งหมด','Clear History')}</button></div>`;
+  document.getElementById('summary-body').innerHTML=html;
+}
+function clearHistory(){ showAlert(t("ยืนยันการลบ","Clear History"), t("คุณแน่ใจหรือไม่ว่าต้องการลบประวัติคะแนนแบบทดสอบทั้งหมด?","Are you sure you want to clear the history?"), t("ลบข้อมูล","Clear"), () => { lsSave({quizHistory:[]}); buildSummary(); }); }
+
+// ── AI Chatbot ──────────────────────────────────────────────
+let chatGreeted = false;
+const CHAT_KB = [
+  {p:['你好','hello','hi','嗨','哈喽'], zh:'你好！我是你的第五课汉语助手 🤖。你可以问我：生词意思、语法用法、课文内容，或者让我造句练习。', en:"สวัสดี! ฉันคือผู้ช่วย AI บทที่ 5 ของคุณ ถามเรื่องคำศัพท์ ไวยากรณ์ หรือเนื้อหาในบทเรียนมาได้เลย!"},
+  {p:['谢谢','感谢你'], zh:'不客气！继续努力，加油！💪 有什么问题随时问我。', en:"ด้วยความยินดีจ้า! พยายามเข้านะ มีคำถามอะไรถามมาได้ตลอดเลย"},
+  {p:['习惯'], zh:'习惯 (xíguàn) 可以做动词或名词。\n动词：我对这儿的生活差不多已经习惯了。\n名词：睡午觉是他的习惯。\n常用搭配：对…习惯、养成习惯', en:'"习惯" (xíguàn) แปลว่า คุ้นเคย/ชิน หรือแปลว่า นิสัย ก็ได้'},
+  {p:['差不多'], zh:'差不多 (chàbuduō) 副词，意思是 nearly / almost / about the same。\n例①：对这儿的生活差不多已经习惯了。\n例②：这两件衣服价钱差不多。', en:'"差不多" แปลว่า เกือบจะ หรือ คล้ายคลึงกัน มากๆ'},
+  {p:['干燥'], zh:'干燥 (gānzào) 形容词，意思是 dry / arid。\n例：总觉得这儿的气候特别干燥。\n反义词：潮湿 (cháoshī)', en:'"干燥" แปลว่า แห้งแล้ง มักใช้กับสภาพอากาศหรือผิว'},
+  {p:['油腻'], zh:'油腻 (yóunì) 形容词，意思是 oily / greasy。\n例：食堂里的菜太油腻，我不太喜欢。', en:'"油腻" แปลว่า เลี่ยน หรือมัน มักใช้อธิบายอาหาร'},
+  {p:['气功'], zh:'气功 (qìgōng) 名词，是中国传统的健身方法，通过调整呼吸和慢动作来锻炼。\n王老师每天五点起来练气功，已经练了好几年了。', en:'"气功" (ชี่กง) เป็นการออกกำลังกายแบบจีนดั้งเดิมที่เน้นฝึกลมหายใจ'},
+  {p:['不一定'], zh:'不一定 (bù yīdìng) 意思是 not necessarily / it varies / uncertain。\n例：每天练多长时间？——不一定，有时候一小时，有时候半小时。', en:'"不一定" แปลว่า ไม่แน่/ไม่เสมอไป ใช้ตอบเวลาสิ่งที่ไม่แน่นอน'},
+  {p:['原来'], zh:'原来 (yuánlái) ①副词：originally / at first。例：原来打算学一年，现在要延长。\n②感叹语：I see! / So that\'s why! 例：原来你在这里！', en:'"原来" แปลว่า แต่เดิมที หรือ ที่แท้ก็...'},
+  {p:['坚持'], zh:'坚持 (jiānchí) 动词，意思是 persist / persevere / keep doing。\n例：练气功必须坚持天天练。每天都坚持锻炼一个小时。', en:'"坚持" แปลว่า ยืนหยัดทำต่อไปอย่างต่อเนื่อง'},
+  {p:['离合词','离合动词','separable','分开'], zh:'离合动词 由两个语素组成，可以"分离"。\n常见：游泳、散步、睡觉、跳舞、结婚、洗澡。\n⚠ 时量补语插入中间：\n游泳→游了X泳\n散步→散了X步\n睡觉→睡了X觉', en:'คำกริยาแยกได้ (离合词) เช่น ว่ายน้ำ นอน เดินเล่น เวลาบอกระยะเวลา ต้องเอาเวลาแทรกไว้ตรงกลาง เช่น "游了一个小时泳"'},
+  {p:['时量补语','时量','duration complement','duration'], zh:'时量补语 表示动作持续的时间，结构：S + V（+了）+ 时间\n例：他住了两年。我锻炼一个小时。\n⚠ 有宾语时：\n✓ 他学了两年汉语。 / 他汉语学了两年了。', en:'การบอกระยะเวลา (时量补语) โครงสร้างคือเอาเวลาไปวางหลังคำกริยา เช่น "锻炼一个小时" (ออกกำลังกาย 1 ชม.)'},
+  {p:['了','了了'], zh:'V+了+时量+了（双了句）表示动作从过去开始并持续到现在：\n他学了汉语两年了。→ 还在继续学\n他学了汉语两年。→ 可能已经停了\n句末"了"是关键：表示持续状态！', en:'ถ้ามี "了" ปิดท้ายประโยค (มี 了 สองตัว) แปลว่าเหตุการณ์นั้นยังทำอยู่จนถึงปัจจุบันนะ'}
+];
+
+function chatReply(text){
+  const tStr = text.toLowerCase();
+  for(const item of CHAT_KB){
+    if(item.p.some(p => tStr.includes(p.toLowerCase()))) return item;
+  }
+  if(/[0-9一二三四五六七八九十百分钟小时年月]/.test(tStr)){
+    return {zh:'本课关键时量：两个多月（学习时间）、一小时（每天锻炼）、四五分钟（等饭）、两三小时（复习）、十一点多（睡觉）、好几年（练气功）。',
+            en:'ในบทนี้มีเรื่องเวลาเยอะเลย เช่น สองเดือนกว่าๆ, หนึ่งชั่วโมง, สี่ห้านาที, สองสามชั่วโมง, ห้าทุ่มกว่า ลองทบทวนดูนะ!'};
+  }
+  return {zh:`我不太明白你的意思。\n你可以问具体的生词，例如 "差不多是什么意思" 也可以问语法。`,
+          en:`ฉันไม่ค่อยเข้าใจเลย ลองถามคำศัพท์เจาะจงดูไหม เช่น "差不多" แปลว่าอะไร? หรือถามไวยากรณ์ก็ได้นะ`};
+}
+
+function greetChat(){ addBubble('bot',{zh:'你好！我是第五课 AI 助手 🤖。你可以用中文问我生词意思、语法用法或者课文内容。也可以点击麦克风 🎤 用语音提问！', en: t("สวัสดี! ฉันคือผู้ช่วย AI บทที่ 5 ลองพิมพ์ภาษาจีนถามความหมายคำศัพท์หรือไวยากรณ์ได้เลย!", "Hello! I am AI Assistant. Ask me anything in Chinese.")}); }
+function sendChat(){ const inp=document.getElementById('chat-input'); const text=inp.value.trim(); if(!text) return; inp.value=''; addBubble('user',{zh:text}); setTimeout(()=>{ const r=chatReply(text); addBubble('bot',r); speakBot(r.zh); },400); }
+function addBubble(type,data){ const log=document.getElementById('chat-log'); const div=document.createElement('div'); div.className='bubble '+type; if(type==='user'){ div.textContent=data.zh; }else{ const zhHtml=data.zh.replace(/\n/g,'<br>'); div.innerHTML=`<div class="bot-zh">${zhHtml}</div>`+(data.en?`<div class="bot-en">${currentLang==='en'?'':data.en}</div>`:''); } log.appendChild(div); log.scrollTop=log.scrollHeight; }
+function speakBot(text){ if(!window.speechSynthesis) return; speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g,'')); u.lang='zh-CN'; u.rate=0.85; u.pitch=1.05; const zh=speechSynthesis.getVoices().find(v=>v.lang.startsWith('zh')); if(zh) u.voice=zh; speechSynthesis.speak(u); }
+
+let recognition=null, micActive=false;
+function initRecognition(){ const SR=window.SpeechRecognition||window.webkitSpeechRecognition; if(!SR) return null; const r=new SR(); r.lang='zh-CN'; r.interimResults=false; r.maxAlternatives=1; r.onresult=e=>{ document.getElementById('chat-input').value=e.results[0][0].transcript; stopMic(); sendChat(); }; r.onerror=e=>{ stopMic(); addBubble('bot',{zh:'⚠ 语音识别出错',en:'การพิมพ์ด้วยเสียงเกิดข้อผิดพลาด ลองเช็คสิทธิ์ไมโครโฟนดูนะ'}); }; r.onend=()=>stopMic(); return r; }
+function stopMic(){ micActive=false; const mb=document.getElementById('mic-btn'); mb.classList.remove('mic-on'); mb.textContent='🎤'; }
+function toggleMic(){ if(!recognition) recognition=initRecognition(); if(!recognition){ addBubble('bot',{zh:'⚠ 你的浏览器不支持语音识别',en:'เบราว์เซอร์ของคุณไม่รองรับการพิมพ์ด้วยเสียง แนะนำให้ใช้ Chrome นะครับ'}); return; } if(micActive){ recognition.stop(); stopMic(); } else { recognition.start(); micActive=true; const mb=document.getElementById('mic-btn'); mb.classList.add('mic-on'); mb.textContent='⏹'; addBubble('bot',{zh:'🎤 正在聆听…请用中文说话。',en:'กำลังฟัง... พูดภาษาจีนใส่ไมค์ได้เลยครับ'}); } }
+</script>
+</body>
+</html>
